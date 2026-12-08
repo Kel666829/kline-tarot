@@ -1,0 +1,2870 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>情感看盤室｜K-Line Tarot</title>
+
+  <!-- Google Fonts: Editorial Serifs + Clean Sans + Tabular Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+JP:wght@500;600;700&family=Noto+Serif+TC:wght@500;600;700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            oat: '#F7F4EF',
+            paper: '#FCFBF9',
+            hairline: '#E6DFD5',
+            ink: '#23201E',
+            taupe: '#7A7168',
+            coral: {
+              DEFAULT: '#D96B5B',
+              soft: '#FBECE9'
+            },
+            sage: {
+              DEFAULT: '#5B8C76',
+              soft: '#EBF3EF'
+            },
+            ochre: {
+              DEFAULT: '#C59449',
+              soft: '#F9F2E4'
+            },
+            plum: {
+              DEFAULT: '#7B6274',
+              soft: '#F3EEF2'
+            }
+          },
+          fontFamily: {
+            serif: ['"Playfair Display"', '"Noto Serif TC"', '"Noto Serif JP"', 'serif'],
+            sans: ['"Inter"', '"Plus Jakarta Sans"', '"Noto Sans TC"', '"Noto Sans JP"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace']
+          },
+          boxShadow: {
+            editorial: '0 10px 30px -12px rgba(35, 32, 30, 0.08), 0 2px 8px -2px rgba(35, 32, 30, 0.04)',
+            card: '0 18px 40px -16px rgba(35, 32, 30, 0.14)'
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Warm Paper Grain Texture & Editorial Base */
+    body {
+      background-color: #F7F4EF;
+      color: #23201E;
+      min-height: 100vh;
+      overflow-x: hidden;
+      background-image:
+        radial-gradient(rgba(35, 32, 30, 0.028) 1px, transparent 0),
+        radial-gradient(circle at 12% 0%, rgba(217, 107, 91, 0.06), transparent 36%),
+        radial-gradient(circle at 88% 12%, rgba(91, 140, 118, 0.06), transparent 34%);
+      background-size: 22px 22px, 100% 100%, 100% 100%;
+    }
+
+    /* 3D Tarot Card Flip Mechanics */
+    .tarot-scene {
+      perspective: 1400px;
+    }
+    .tarot-card-inner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 2 / 3;
+      transition: transform 0.85s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+    }
+    .tarot-card-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+    .tarot-face {
+      position: absolute;
+      inset: 0;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      border-radius: 1.5rem;
+      overflow: hidden;
+    }
+    .tarot-front {
+      transform: rotateY(180deg);
+    }
+
+    /* Gentle anticipation tremor before flip */
+    @keyframes tarotShake {
+      0%, 100% { transform: translateX(0) rotate(0deg) scale(1); }
+      20% { transform: translateX(-4px) rotate(-1.2deg) scale(1.015); }
+      40% { transform: translateX(4px) rotate(1.2deg) scale(1.02); }
+      60% { transform: translateX(-3px) rotate(-0.8deg) scale(1.015); }
+      80% { transform: translateX(3px) rotate(0.8deg) scale(1.01); }
+    }
+    .is-shaking {
+      animation: tarotShake 0.55s ease-in-out;
+    }
+
+    /* Custom Warm Scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #F7F4EF; }
+    ::-webkit-scrollbar-thumb { background: #D8CFC2; border-radius: 999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #C2B6A6; }
+
+    /* ==================== CROSS-LANGUAGE EDITORIAL TYPOGRAPHY ==================== */
+    h1, h2, h3, .hero-title, .hero-subtitle, .card-title, .section-title {
+      text-wrap: balance;
+    }
+    p, .pretty-text {
+      text-wrap: pretty;
+    }
+
+    /* Per-language Font Matching */
+    :lang(zh-Hant) .font-serif {
+      font-family: "Noto Serif TC", "Playfair Display", serif;
+    }
+    :lang(zh-Hant) body {
+      font-family: "Noto Sans TC", "Inter", sans-serif;
+    }
+    :lang(en) .font-serif {
+      font-family: "Playfair Display", "Noto Serif TC", serif;
+    }
+    :lang(en) body {
+      font-family: "Inter", "Plus Jakarta Sans", sans-serif;
+    }
+    :lang(ja) .font-serif {
+      font-family: "Noto Serif JP", "Playfair Display", serif;
+    }
+    :lang(ja) body {
+      font-family: "Noto Sans JP", "Inter", sans-serif;
+    }
+
+    /* Japanese Natural Phrase Breaking (prevents mid-Katakana breaks & dangling punctuation) */
+    :lang(ja),
+    :lang(ja) h1, :lang(ja) h2, :lang(ja) h3, :lang(ja) h4,
+    :lang(ja) p, :lang(ja) span, :lang(ja) button, :lang(ja) label {
+      word-break: auto-phrase;
+      overflow-wrap: break-word;
+      line-break: strict;
+    }
+
+    /* Language-Specific Responsive Hero Title Sizing */
+    :lang(zh-Hant) .hero-title {
+      font-size: clamp(1.75rem, 4.2vw, 2.75rem);
+      line-height: 1.25;
+      letter-spacing: 0.02em;
+    }
+    :lang(en) .hero-title {
+      font-size: clamp(1.5rem, 3.5vw, 2.35rem);
+      line-height: 1.2;
+      letter-spacing: -0.015em;
+    }
+    :lang(ja) .hero-title {
+      font-size: clamp(1.45rem, 3.4vw, 2.25rem);
+      line-height: 1.35;
+      letter-spacing: 0.01em;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-coral/20 selection:text-ink">
+
+  <!-- ==================== EDITORIAL MASTHEAD HEADER ==================== -->
+  <header class="sticky top-0 z-40 backdrop-blur-md bg-oat/90 border-b border-hairline">
+    <div class="max-w-[700px] mx-auto px-4 h-16 flex items-center justify-between gap-2">
+      <!-- Brand Masthead -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 shrink-0 rounded-full bg-paper border border-hairline flex items-center justify-center shadow-sm">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none">
+            <line x1="7" y1="5" x2="7" y2="19" stroke="#D96B5B" stroke-width="1.4" stroke-linecap="round"/>
+            <rect x="5.2" y="9" width="3.6" height="6" rx="1" fill="#D96B5B"/>
+            <path d="M12 4.5L13.1 8.4L17 9.5L13.1 10.6L12 14.5L10.9 10.6L7 9.5L10.9 8.4L12 4.5Z" fill="#C59449"/>
+            <line x1="17" y1="7" x2="17" y2="20" stroke="#5B8C76" stroke-width="1.4" stroke-linecap="round"/>
+            <rect x="15.2" y="11" width="3.6" height="5.5" rx="1" fill="#5B8C76"/>
+          </svg>
+        </div>
+        <div class="truncate">
+          <div class="flex items-baseline gap-2">
+            <h1 id="brandTitle" class="font-serif font-bold text-base sm:text-lg text-ink tracking-tight truncate">情感看盤室</h1>
+            <span class="hidden sm:inline-block font-mono text-[10px] tracking-widest text-taupe uppercase">VOL. 01</span>
+          </div>
+          <p class="font-mono text-[10px] tracking-[0.16em] text-taupe uppercase">K-Line Tarot Journal</p>
+        </div>
+      </div>
+
+      <!-- Right Controls: Language Switcher + 36 Deck + API Settings -->
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <!-- Trilingual Pill Switcher -->
+        <div class="inline-flex items-center p-0.5 rounded-full bg-paper border border-hairline shadow-sm" role="group" aria-label="Language switcher">
+          <button data-lang="zh-TW" type="button" class="lang-btn whitespace-nowrap px-2 py-1 rounded-full text-[11px] font-bold transition">繁中</button>
+          <button data-lang="en" type="button" class="lang-btn whitespace-nowrap px-2 py-1 rounded-full text-[11px] font-medium transition">EN</button>
+          <button data-lang="ja" type="button" class="lang-btn whitespace-nowrap px-2 py-1 rounded-full text-[11px] font-medium transition">日本語</button>
+        </div>
+
+        <button id="btnOpenDeck" type="button" class="whitespace-nowrap px-2.5 py-1.5 rounded-full bg-paper hover:bg-white border border-hairline text-ink text-xs font-medium flex items-center gap-1 shadow-sm transition active:scale-95">
+          <svg class="w-3.5 h-3.5 text-ochre shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="4" y="3" width="12" height="18" rx="2" />
+            <path d="M16 6h2a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8" />
+          </svg>
+          <span id="navDeckLabel" class="hidden sm:inline">36 張牌庫</span>
+        </button>
+
+        <button id="btnOpenApiConfig" type="button" title="API Settings" class="p-1.5 rounded-full bg-paper hover:bg-white border border-hairline text-taupe hover:text-ink shadow-sm transition active:scale-95">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== MAIN EDITORIAL COLUMN ==================== -->
+  <main class="max-w-[700px] mx-auto px-4 pt-8 pb-24 space-y-8">
+
+    <!-- Editorial Hero -->
+    <section class="text-center space-y-3 px-2">
+      <p id="heroEyebrow" class="font-mono text-[10px] sm:text-[11px] tracking-[0.2em] text-taupe uppercase">
+        EMOTIONAL MARKET ANALYSIS &bull; NO-FILTER ORACLE
+      </p>
+      <h2 id="heroHeadline" class="hero-title font-serif font-bold text-ink">
+        <span class="block">別再替曖昧加濾鏡，</span>
+        <span class="block">看量價就夠了。</span>
+      </h2>
+      <p id="heroSubtitle" class="hero-subtitle text-xs sm:text-sm text-taupe max-w-[34rem] mx-auto leading-relaxed">
+        上傳聊天截圖或口述約會經過，以理性客觀的分時 K 線拆解互動熱度，並抽取屬於你的操盤策略塔羅卡。
+      </p>
+    </section>
+
+    <!-- ==================== STEP 1: INPUT & PRIVACY MASKER ==================== -->
+    <section id="step1Section" class="rounded-[24px] bg-paper border border-hairline shadow-editorial p-5 sm:p-7 space-y-6">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-hairline">
+        <div class="flex items-center gap-2.5">
+          <span class="font-mono text-xs font-semibold text-taupe">01 /</span>
+          <h3 id="step1Title" class="section-title font-serif font-bold text-base sm:text-lg text-ink">輸入戰況與隱私去敏</h3>
+        </div>
+        <span id="privacyPill" class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-sage-soft text-sage text-[11px] font-medium">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+          <span id="privacyPillText">即時分析・絕不留存原圖</span>
+        </span>
+      </div>
+
+      <!-- Clean Two-Tab Switcher -->
+      <div class="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-oat border border-hairline">
+        <button id="tabScreenshot" type="button" class="whitespace-nowrap py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-paper text-ink shadow-sm border border-hairline">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-coral shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <rect x="3" y="3" width="18" height="18" rx="3"/>
+            <circle cx="8.5" cy="8.5" r="1.5"/>
+            <path d="m21 15-5-5L5 21"/>
+          </svg>
+          <span id="tabScreenshotText" class="truncate">上傳聊天截圖 (1–5)</span>
+        </button>
+        <button id="tabText" type="button" class="whitespace-nowrap py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-sm font-medium transition flex items-center justify-center gap-1.5 text-taupe hover:text-ink">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+          </svg>
+          <span id="tabTextLabel" class="truncate">描述約會／互動經過</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: Screenshot Upload & Local Warm-Blur Privacy Canvas -->
+      <div id="panelScreenshot" class="space-y-4">
+        <label id="dropZone" for="screenshotInput" class="block cursor-pointer rounded-2xl border border-dashed border-[#CFC6B8] hover:border-ink/40 bg-oat/55 hover:bg-oat transition p-7 text-center">
+          <input id="screenshotInput" type="file" accept="image/*" multiple class="hidden" />
+          <div class="w-11 h-11 mx-auto mb-3 rounded-full bg-paper border border-hairline flex items-center justify-center text-ink shadow-sm">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="17 8 12 3 7 8"/>
+              <line x1="12" y1="3" x2="12" y2="15"/>
+            </svg>
+          </div>
+          <p id="dropTitle" class="text-sm font-semibold text-ink">點擊選擇或拖曳聊天截圖（最多 5 張）</p>
+          <p id="dropSub" class="text-xs text-taupe mt-1">支援 LINE / IG / 交友軟體截圖・馬賽克遮蔽全於瀏覽器本地執行</p>
+        </label>
+
+        <!-- Uploaded Thumbnails -->
+        <div id="thumbContainer" class="hidden space-y-2">
+          <div class="flex items-center justify-between text-xs text-taupe">
+            <span id="thumbHint">點擊縮圖切換去敏編輯：</span>
+            <span id="thumbCount" class="font-mono text-ink font-semibold">0 / 5</span>
+          </div>
+          <div id="thumbList" class="flex gap-2.5 overflow-x-auto pb-1"></div>
+        </div>
+
+        <!-- Local HTML5 Canvas Privacy Editor -->
+        <div id="privacyEditorWrapper" class="hidden rounded-2xl bg-oat/70 border border-hairline p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="text-xs text-ink font-medium flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-coral"></span>
+              <span id="brushHint">手指或滑鼠拖曳即可塗抹柔霧遮蔽</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button id="btnMaskHeader" type="button" class="px-3 py-1.5 rounded-full bg-ink hover:bg-ink/85 text-paper text-xs font-medium transition active:scale-95">
+                一鍵遮蔽頂部聯絡人
+              </button>
+              <button id="btnUndoMask" type="button" class="px-3 py-1.5 rounded-full bg-paper hover:bg-white border border-hairline text-taupe hover:text-ink text-xs font-medium transition active:scale-95">
+                還原原圖
+              </button>
+            </div>
+          </div>
+
+          <div class="relative rounded-xl overflow-hidden bg-white border border-hairline flex justify-center items-center max-h-[380px]">
+            <canvas id="privacyCanvas" class="max-w-full max-h-[380px] w-auto h-auto cursor-crosshair touch-none block"></canvas>
+          </div>
+          <p id="canvasReassure" class="text-[11px] text-taupe text-center">
+            AI 僅讀取你塗抹完成後的去敏畫面，系統不會儲存任何對話截圖。
+          </p>
+        </div>
+
+        <!-- Optional Context Note -->
+        <div>
+          <label id="contextLabel" for="screenshotContext" class="block text-xs text-taupe mb-1.5">補充前情提要（選填，幫助 AI 判斷背景與腦補濾鏡）</label>
+          <input id="screenshotContext" type="text" placeholder="例：認識三週、今天剛吃完我請客的餐酒館，對方說最近比較忙..." class="w-full px-4 py-2.5 rounded-xl bg-white border border-hairline focus:border-ink/40 focus:outline-none text-sm text-ink placeholder-[#B2A99E] transition" />
+        </div>
+      </div>
+
+      <!-- TAB 2: Text / Date Description -->
+      <div id="panelText" class="hidden space-y-2.5">
+        <label id="storyLabel" for="storyTextarea" class="block text-xs text-taupe">
+          貼上對話文字，或像寫日記一樣描述今天的約會與互動經過：
+        </label>
+        <textarea id="storyTextarea" rows="5" placeholder="例：週末特別訂了很難排的餐廳帶對方去吃，全程我主動找話題也直接買單，回家後傳了三則訊息關心到家沒，隔了六小時只回一個貼圖說改天有空再約..." class="w-full p-4 rounded-xl bg-white border border-hairline focus:border-ink/40 focus:outline-none text-sm text-ink placeholder-[#B2A99E] leading-relaxed resize-y transition"></textarea>
+      </div>
+
+      <!-- Optional Budget Leverage Accordion -->
+      <div class="rounded-2xl bg-oat/60 border border-hairline overflow-hidden">
+        <button id="btnToggleBudget" type="button" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-oat transition">
+          <div class="flex items-center gap-2">
+            <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-paper border border-hairline text-taupe">OPT</span>
+            <span id="budgetAccordionTitle" class="text-xs sm:text-sm font-medium text-ink">選填：約會花費與月收入（計算槓桿壓力）</span>
+          </div>
+          <svg id="budgetChevron" class="w-4 h-4 text-taupe transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <polyline points="6 9 12 15 18 9"/>
+          </svg>
+        </button>
+        <div id="budgetFields" class="hidden px-4 pb-4 pt-2 border-t border-hairline grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label id="spendLabel" for="inputSpend" class="block text-xs text-taupe mb-1">本次約會花費</label>
+            <input id="inputSpend" type="number" min="0" step="100" placeholder="3200" class="w-full px-3.5 py-2 rounded-xl bg-white border border-hairline focus:border-ink/40 focus:outline-none font-mono text-sm text-ink placeholder-[#C2B8AC]" />
+          </div>
+          <div>
+            <label id="incomeLabel" for="inputIncome" class="block text-xs text-taupe mb-1">月收入基準</label>
+            <input id="inputIncome" type="number" min="0" step="1000" placeholder="55000" class="w-full px-3.5 py-2 rounded-xl bg-white border border-hairline focus:border-ink/40 focus:outline-none font-mono text-sm text-ink placeholder-[#C2B8AC]" />
+          </div>
+          <p id="leverageHint" class="sm:col-span-2 text-[11px] font-mono text-taupe">
+            單次約會超過月收入 5% 即觸發高槓桿預警，自動計入風險權重。
+          </p>
+        </div>
+      </div>
+
+      <!-- Primary Analyze CTA -->
+      <button id="btnAnalyze" type="button" class="whitespace-nowrap w-full py-3.5 px-5 rounded-full bg-ink hover:bg-[#35302D] text-paper font-semibold text-xs sm:text-base tracking-wide shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2">
+        <span id="btnAnalyzeText">啟動 AI 情感盤勢分析</span>
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/>
+        </svg>
+      </button>
+      <div class="flex items-center justify-center gap-2 text-[11px] font-mono text-taupe">
+        <span id="quotaDot" class="w-1.5 h-1.5 rounded-full bg-sage"></span>
+        <span id="quotaStatusText">今日免費額度：每日 3 次（安全代理已啟用）</span>
+      </div>
+
+      <!-- 3 Trilingual Demo Presets -->
+      <div class="pt-4 border-t border-hairline space-y-3">
+        <p id="demoSectionTitle" class="text-xs font-medium text-taupe">
+          或直接點選範例體驗（免上傳，立即查看完整 K 線與翻牌）：
+        </p>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <button data-demo="A" type="button" class="demo-btn text-left p-3.5 rounded-2xl bg-white hover:bg-oat/60 border border-hairline hover:border-ochre/60 transition active:scale-[0.98] space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] text-taupe">CASE 01</span>
+              <span id="demoATag" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-ochre-soft text-ochre">背離警戒</span>
+            </div>
+            <p id="demoATitle" class="font-serif font-bold text-sm text-ink">爆量滯漲</p>
+            <p id="demoADesc" class="text-[11px] text-taupe leading-snug line-clamp-2">請大餐＋連發訊息，隔六小時回貼圖說改天約</p>
+          </button>
+
+          <button data-demo="B" type="button" class="demo-btn text-left p-3.5 rounded-2xl bg-white hover:bg-oat/60 border border-hairline hover:border-coral/60 transition active:scale-[0.98] space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] text-taupe">CASE 02</span>
+              <span id="demoBTag" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-coral-soft text-coral">多頭順勢</span>
+            </div>
+            <p id="demoBTitle" class="font-serif font-bold text-sm text-ink">溫和放量</p>
+            <p id="demoBDesc" class="text-[11px] text-taupe leading-snug line-clamp-2">互動節奏健康對等，對方主動報備並提議回請</p>
+          </button>
+
+          <button data-demo="C" type="button" class="demo-btn text-left p-3.5 rounded-2xl bg-white hover:bg-oat/60 border border-hairline hover:border-plum/60 transition active:scale-[0.98] space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="font-mono text-[10px] text-taupe">CASE 03</span>
+              <span id="demoCTag" class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-plum-soft text-plum">拉高出貨</span>
+            </div>
+            <p id="demoCTitle" class="font-serif font-bold text-sm text-ink">墓碑上影線</p>
+            <p id="demoCDesc" class="text-[11px] text-taupe leading-snug line-clamp-2">偶爾丟出曖昧甜頭，隨後迅速冷淡已讀不回</p>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LOADING EDITORIAL STATE ==================== -->
+    <section id="loadingSection" class="hidden rounded-[24px] bg-paper border border-hairline shadow-editorial p-10 text-center space-y-4">
+      <div class="w-12 h-12 mx-auto rounded-full border border-hairline bg-oat flex items-center justify-center">
+        <div class="w-6 h-6 border-2 border-hairline border-t-ink rounded-full animate-spin"></div>
+      </div>
+      <h3 id="loadingTitle" class="font-serif text-xl font-bold text-ink">正在拆解互動量價結構...</h3>
+      <p id="loadingStepText" class="font-mono text-xs text-taupe">[1/3] 啟動社交禮貌過濾器，提取互動回合...</p>
+      <div class="max-w-xs mx-auto h-1 rounded-full bg-oat overflow-hidden">
+        <div id="loadingBar" class="h-full bg-ink transition-all duration-300" style="width: 15%"></div>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: DUAL-TRACK DASHBOARD & K-LINE ==================== -->
+    <section id="step2Section" class="hidden space-y-8">
+
+      <div class="rounded-[24px] bg-paper border border-hairline shadow-editorial p-5 sm:p-7 space-y-6">
+        <!-- Header -->
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-hairline">
+          <div class="flex items-center gap-2.5">
+            <span class="font-mono text-xs font-semibold text-taupe">02 /</span>
+            <div>
+              <h3 id="step2Title" class="section-title font-serif font-bold text-lg text-ink">分時 K 線與雙軌儀表板</h3>
+              <p id="metaSubtitle" class="font-mono text-[11px] text-taupe">--</p>
+            </div>
+          </div>
+          <span id="regimeBadge" class="px-3 py-1 rounded-full text-xs font-semibold border">--</span>
+        </div>
+
+        <!-- Dual Editorial Metric Cards -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <!-- Favorability P -->
+          <div class="rounded-2xl bg-white border border-hairline p-4 sm:p-5 space-y-2">
+            <p id="labelP" class="text-xs font-medium text-taupe">對方好感度 (買盤價 P)</p>
+            <div class="flex items-baseline gap-1.5">
+              <span id="scoreP" class="font-mono text-3xl sm:text-4xl font-bold text-ink">0</span>
+              <span class="font-mono text-xs text-taupe">/ 100</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-oat overflow-hidden">
+              <div id="barP" class="h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+            <p id="descP" class="text-[11px] text-taupe">--</p>
+          </div>
+
+          <!-- Infatuation Risk D -->
+          <div class="rounded-2xl bg-white border border-hairline p-4 sm:p-5 space-y-2">
+            <p id="labelD" class="text-xs font-medium text-taupe">暈船指數 (風險值 D)</p>
+            <div class="flex items-baseline gap-1.5">
+              <span id="scoreD" class="font-mono text-3xl sm:text-4xl font-bold text-ink">0</span>
+              <span class="font-mono text-xs text-taupe">/ 100</span>
+            </div>
+            <div class="w-full h-1.5 rounded-full bg-oat overflow-hidden">
+              <div id="barD" class="h-full rounded-full transition-all duration-700" style="width: 0%"></div>
+            </div>
+            <p id="descD" class="text-[11px] text-taupe">--</p>
+          </div>
+        </div>
+
+        <!-- Volume vs Price Balance Bar -->
+        <div class="rounded-2xl bg-oat/65 border border-hairline p-4 space-y-2.5">
+          <div class="flex items-center justify-between text-xs">
+            <span id="balanceTitle" class="font-medium text-ink">投入量 (V) vs. 回饋價 (P) 平衡軸</span>
+            <span id="balanceSummary" class="font-mono text-[11px] text-taupe">V: -- / P: --</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <div class="space-y-1">
+              <div class="flex justify-between font-mono text-[10px] text-taupe">
+                <span id="volLabelShort">我方投入量 V</span>
+                <span id="valV" class="text-ink font-semibold">--</span>
+              </div>
+              <div class="h-2 rounded-full bg-paper border border-hairline overflow-hidden">
+                <div id="barV" class="h-full bg-ochre rounded-full transition-all duration-700" style="width: 0%"></div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <div class="flex justify-between font-mono text-[10px] text-taupe">
+                <span id="biasLabelShort">槓桿 / 腦補懲罰</span>
+                <span id="valBias" class="text-ink font-semibold">--</span>
+              </div>
+              <div class="h-2 rounded-full bg-paper border border-hairline overflow-hidden">
+                <div id="barBias" class="h-full bg-plum rounded-full transition-all duration-700" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detected Signal Pills -->
+        <div class="space-y-2">
+          <p id="signalsHeading" class="font-mono text-[10px] tracking-widest text-taupe uppercase">DETECTED PATTERNS</p>
+          <div id="signalPills" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- Interactive Editorial K-Line Chart -->
+        <div class="rounded-2xl bg-white border border-hairline p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 id="chartHeading" class="font-serif font-bold text-base text-ink">互動分時 K 線圖</h4>
+              <p id="chartSubhint" class="text-[11px] text-taupe">點擊任意 K 棒查看該回合證據</p>
+            </div>
+            <!-- Manual Color Convention Toggle Pill -->
+            <button id="btnToggleConvention" type="button" class="whitespace-nowrap inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-oat hover:bg-hairline/60 border border-hairline text-[11px] font-medium text-ink transition active:scale-95">
+              <span id="convDotUp" class="w-2 h-2 rounded-full bg-coral shrink-0"></span>
+              <span id="convLabelText">珊瑚漲 / 綠跌</span>
+              <svg class="w-3 h-3 text-taupe shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/>
+                <polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>
+              </svg>
+            </button>
+          </div>
+
+          <div id="klineChartContainer" class="relative w-full h-[280px] sm:h-[310px] select-none">
+            <canvas id="klineCanvas" class="w-full h-full block cursor-pointer touch-manipulation"></canvas>
+          </div>
+
+          <!-- Turn Evidence & Review Editorial Card -->
+          <div id="candleInspector" class="rounded-2xl bg-oat/70 border border-hairline p-4 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span id="inspStep" class="font-mono text-[11px] px-2 py-0.5 rounded-full bg-paper border border-hairline text-ink font-semibold">T1</span>
+                <span id="inspLabel" class="font-serif font-bold text-sm text-ink">--</span>
+              </div>
+              <span id="inspPattern" class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-paper border border-hairline text-taupe">--</span>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-taupe">
+              <span>O <strong id="inspO" class="text-ink">--</strong></span>
+              <span>H <strong id="inspH" class="text-ink">--</strong></span>
+              <span>L <strong id="inspL" class="text-ink">--</strong></span>
+              <span>C <strong id="inspC" class="text-ink">--</strong></span>
+              <span>VOL <strong id="inspV" class="text-ochre">--</strong></span>
+            </div>
+            <p class="pretty-text text-xs sm:text-sm text-ink/90 leading-relaxed pt-2 border-t border-hairline">
+              <span id="inspEvidencePrefix" class="font-semibold text-taupe mr-1">盤面證據：</span>
+              <span id="inspEvidence">--</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- ==================== STEP 3: 3D TAROT FLIP RITUAL ==================== -->
+      <div id="step3Section" class="rounded-[24px] bg-paper border border-hairline shadow-editorial p-5 sm:p-7 space-y-6">
+        <div class="flex items-center justify-between pb-4 border-b border-hairline">
+          <div class="flex items-center gap-2.5">
+            <span class="font-mono text-xs font-semibold text-taupe">03 /</span>
+            <div>
+              <h3 id="step3Title" class="section-title font-serif font-bold text-lg text-ink">操盤策略塔羅儀式</h3>
+              <p id="step3Sub" class="text-xs text-taupe">依盤勢象限與 K 線型態路由對應解方</p>
+            </div>
+          </div>
+          <span id="tarotStatusTag" class="whitespace-nowrap font-mono text-[11px] px-2.5 py-1 rounded-full bg-oat border border-hairline text-taupe">待翻牌</span>
+        </div>
+
+        <!-- 3D Card Container (2:3 Ratio) -->
+        <div class="tarot-scene max-w-[290px] sm:max-w-[310px] mx-auto">
+          <div id="tarotCardInner" class="tarot-card-inner">
+
+            <!-- CARD BACK: Warm Ivory & Botanical/Geometric Line Art -->
+            <div class="tarot-face tarot-back bg-[#FBF8F3] border border-[#D8CFC2] shadow-card p-3.5 flex flex-col">
+              <div class="w-full h-full rounded-[18px] border border-[#DFD6C9] relative flex flex-col items-center justify-center p-4">
+                <span class="absolute top-3 left-3.5 text-xs text-ochre/70">✦</span>
+                <span class="absolute top-3 right-3.5 text-xs text-ochre/70">✦</span>
+                <span class="absolute bottom-3 left-3.5 text-xs text-ochre/70">✦</span>
+                <span class="absolute bottom-3 right-3.5 text-xs text-ochre/70">✦</span>
+
+                <svg class="w-44 h-60" viewBox="0 0 180 260" fill="none">
+                  <rect x="12" y="12" width="156" height="236" rx="14" stroke="#C59449" stroke-opacity="0.35" stroke-width="1"/>
+                  <ellipse cx="90" cy="130" rx="54" ry="82" stroke="#23201E" stroke-opacity="0.16" stroke-width="1"/>
+                  <circle cx="90" cy="130" r="40" stroke="#C59449" stroke-opacity="0.45" stroke-dasharray="3 4"/>
+                  <!-- Minimalist Editorial Candlesticks -->
+                  <line x1="68" y1="108" x2="68" y2="156" stroke="#5B8C76" stroke-width="1.4"/>
+                  <rect x="64" y="122" width="8" height="20" rx="2" fill="#5B8C76"/>
+                  <line x1="90" y1="90" x2="90" y2="170" stroke="#C59449" stroke-width="1.5"/>
+                  <rect x="85" y="108" width="10" height="34" rx="2" fill="#23201E"/>
+                  <line x1="112" y1="98" x2="112" y2="152" stroke="#D96B5B" stroke-width="1.4"/>
+                  <rect x="108" y="108" width="8" height="24" rx="2" fill="#D96B5B"/>
+                  <!-- Fine Botanical Crescent / Star -->
+                  <path d="M90 26L92 32L98 34L92 36L90 42L88 36L82 34L88 32L90 26Z" fill="#C59449"/>
+                  <path d="M90 218L92 224L98 226L92 228L90 234L88 228L82 226L88 224L90 218Z" fill="#C59449"/>
+                </svg>
+                <p class="font-mono text-[10px] tracking-[0.26em] text-taupe uppercase">K-LINE TAROT</p>
+              </div>
+            </div>
+
+            <!-- CARD FRONT: Editorial Minimalist Tarot Face -->
+            <div class="tarot-face tarot-front bg-white border border-[#D8CFC2] shadow-card p-3.5 flex flex-col">
+              <div class="w-full h-full rounded-[18px] border border-hairline bg-[#FCFBF9] flex flex-col justify-between p-4 relative overflow-hidden">
+                <div class="flex items-center justify-between border-b border-hairline pb-2">
+                  <span id="cardNumberBadge" class="font-mono text-xs font-semibold text-taupe tracking-widest">NO. 00</span>
+                  <span id="cardQuadrantBadge" class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full">--</span>
+                </div>
+
+                <!-- Art Frame (Supports ./assets/cards/card_XX.webp with editorial SVG fallback) -->
+                <div id="cardArtContainer" class="my-2.5 flex-1 rounded-2xl bg-oat/70 border border-hairline overflow-hidden flex items-center justify-center"></div>
+
+                <div class="text-center space-y-1.5 pt-1">
+                  <h4 id="cardNameTitle" class="card-title font-serif text-xl sm:text-2xl font-bold text-ink tracking-wide">--</h4>
+                  <p id="cardSignalLine" class="pretty-text text-[11px] text-taupe leading-snug">--</p>
+                  <p id="cardShortComment" class="pretty-text text-xs text-ink font-medium leading-relaxed bg-oat/70 rounded-xl p-2.5 border border-hairline">
+                    --
+                  </p>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Draw CTA -->
+        <div id="drawButtonWrap" class="text-center">
+          <button id="btnFlipTarot" type="button" class="whitespace-nowrap w-full sm:w-auto px-8 py-3.5 rounded-full bg-ink hover:bg-[#35302D] text-paper font-semibold text-sm sm:text-base tracking-wide shadow-md transition active:scale-95">
+            ✦ 抽取本次操盤策略卡 ✦
+          </button>
+        </div>
+
+        <!-- Post-Reveal Editorial Dossier -->
+        <div id="tarotDossier" class="hidden space-y-3.5 pt-2">
+          <div class="rounded-2xl bg-white border border-hairline p-4 sm:p-5 space-y-1.5">
+            <p id="dossierActionLabel" class="font-mono text-[11px] font-semibold text-sage tracking-wider uppercase">NEXT MOVE / 下一步操盤指令</p>
+            <p id="dossierAction" class="pretty-text text-sm text-ink leading-relaxed">--</p>
+          </div>
+
+          <div class="rounded-2xl bg-oat/75 border border-hairline p-4 sm:p-5 space-y-1.5">
+            <p id="dossierNoteLabel" class="font-mono text-[11px] font-semibold text-ochre tracking-wider uppercase">ANALYST NOTE / AI 專屬盤後備註</p>
+            <p id="dossierCustomNote" class="pretty-text text-sm text-ink/90 leading-relaxed">--</p>
+          </div>
+
+          <!-- STEP 4: Export 9:16 Editorial Poster -->
+          <div class="pt-2 flex flex-col sm:flex-row gap-2.5">
+            <button id="btnGeneratePoster" type="button" class="whitespace-nowrap flex-1 py-3.5 px-5 rounded-full bg-ink hover:bg-[#35302D] text-paper font-semibold text-sm tracking-wide shadow-md transition active:scale-[0.98] flex items-center justify-center gap-2">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/>
+              </svg>
+              <span id="btnPosterText">生成 9:16 雜誌診斷卡 (PNG)</span>
+            </button>
+            <button id="btnResetFlow" type="button" class="whitespace-nowrap py-3.5 px-5 rounded-full bg-white hover:bg-oat border border-hairline text-taupe hover:text-ink text-xs font-semibold transition active:scale-95">
+              重新開盤
+            </button>
+          </div>
+          <p id="posterPrivacyNote" class="text-[11px] text-center text-taupe">
+            分享海報自動隱藏所有原始截圖與聯絡資訊，專為 IG 限動與 Threads 設計。
+          </p>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ==================== MODAL: 36-CARD DECK EXPLORER ==================== -->
+  <div id="deckModal" class="hidden fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="w-full max-w-[700px] max-h-[88vh] rounded-t-[28px] sm:rounded-[28px] bg-oat border border-hairline flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-6 py-4 border-b border-hairline flex items-center justify-between bg-paper">
+        <div>
+          <h3 id="deckModalTitle" class="font-serif font-bold text-lg text-ink">36 張操盤解方塔羅牌庫</h3>
+          <p id="deckModalSub" class="text-xs text-taupe">威科夫四階段循環 × 情感風控紀律全覽</p>
+        </div>
+        <button id="btnCloseDeck" type="button" class="p-2 rounded-full bg-oat text-taupe hover:text-ink transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+
+      <div id="deckFilters" class="px-5 py-3 border-b border-hairline flex gap-2 overflow-x-auto bg-paper/70"></div>
+      <div id="deckGrid" class="p-5 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3.5"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: 9:16 POSTER PREVIEW ==================== -->
+  <div id="posterModal" class="hidden fixed inset-0 z-50 bg-ink/50 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md max-h-[92vh] rounded-[28px] bg-paper border border-hairline flex flex-col overflow-hidden shadow-2xl">
+      <div class="px-5 py-4 border-b border-hairline flex items-center justify-between">
+        <h3 id="posterModalTitle" class="font-serif font-bold text-base text-ink">9:16 情感盤勢診斷卡</h3>
+        <button id="btnClosePoster" type="button" class="p-1.5 rounded-full bg-oat text-taupe hover:text-ink transition">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+      </div>
+      <div class="p-5 overflow-y-auto flex justify-center bg-oat/70">
+        <img id="posterPreviewImg" alt="9:16 Poster Preview" class="w-full max-w-[300px] h-auto rounded-2xl border border-hairline shadow-card" />
+      </div>
+      <div class="p-4 border-t border-hairline flex gap-2.5 bg-paper">
+        <a id="btnDownloadPoster" download="kline-tarot-diagnosis.png" class="flex-1 py-3 px-4 rounded-full bg-ink hover:bg-[#35302D] text-paper font-semibold text-sm text-center shadow transition active:scale-95">
+          下載 PNG 圖卡
+        </a>
+        <button id="btnCopySummary" type="button" class="py-3 px-4 rounded-full bg-oat hover:bg-hairline/70 border border-hairline text-ink text-xs font-semibold transition active:scale-95">
+          複製短評
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: OPTIONAL API SETTINGS ==================== -->
+  <div id="apiConfigModal" class="hidden fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-[24px] bg-paper border border-hairline p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 id="apiModalTitle" class="font-serif font-bold text-base text-ink">部署 API 設定（選填）</h3>
+        <button id="btnCloseApiConfig" type="button" class="text-taupe hover:text-ink">✕</button>
+      </div>
+      <p id="apiModalDesc" class="text-xs text-taupe leading-relaxed">
+        在預覽環境中可直接留空運作。若未來獨立部署到 Netlify，可在此暫存自己的 Gemini API Key（僅存於本機瀏覽器 localStorage）。
+      </p>
+      <div>
+        <label id="apiInputLabel" for="customApiKeyInput" class="block text-xs text-ink font-medium mb-1">自訂 Gemini API Key</label>
+        <input id="customApiKeyInput" type="password" placeholder="Optional API Key" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-hairline focus:border-ink/40 focus:outline-none font-mono text-xs text-ink" />
+      </div>
+      <div class="flex justify-end gap-2">
+        <button id="btnClearApiKey" type="button" class="px-4 py-2 rounded-full bg-oat border border-hairline text-xs text-taupe hover:text-ink">清除</button>
+        <button id="btnSaveApiKey" type="button" class="px-5 py-2 rounded-full bg-ink text-paper font-semibold text-xs">儲存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== TOAST NOTIFICATION ==================== -->
+  <div id="toastBox" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="px-4 py-2.5 rounded-full bg-ink text-paper text-xs font-medium shadow-xl flex items-center gap-2">
+      <span id="toastDot" class="w-2 h-2 rounded-full bg-ochre"></span>
+      <span id="toastText">通知</span>
+    </div>
+  </div>
+
+  <!-- Offscreen 1080x1920 Poster Canvas -->
+  <canvas id="posterCanvas" width="1080" height="1920" class="hidden"></canvas>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /* =========================================================================
+       1. CONFIG & TRILINGUAL I18N DICTIONARY (zh-TW / en / ja)
+       ========================================================================= */
+    const CARD_IMAGE_BASE_PATH = './assets/cards/';
+    const GEMINI_MODEL = 'gemini-2.5-flash';
+    const DEFAULT_API_KEY = '';
+
+    const I18N = {
+      'zh-TW': {
+        brandTitle: '情感看盤室',
+        navDeckLabel: '36 張牌庫',
+        heroEyebrow: 'EMOTIONAL MARKET ANALYSIS • NO-FILTER ORACLE',
+        heroHeadline: ['別再替曖昧加濾鏡，', '看量價就夠了。'],
+        heroSubtitle: '上傳聊天截圖或口述約會經過，以理性客觀的分時 K 線拆解互動熱度，並抽取屬於你的操盤策略塔羅卡。',
+        step1Title: '輸入戰況與隱私去敏',
+        privacyPillText: '即時分析・絕不留存原圖',
+        tabScreenshotText: '上傳聊天截圖 (1–5)',
+        tabTextLabel: '描述約會／互動經過',
+        dropTitle: '點擊選擇或拖曳聊天截圖（最多 5 張）',
+        dropSub: '支援 LINE / IG / 交友軟體截圖・遮蔽全於瀏覽器本地執行',
+        thumbHint: '點擊縮圖切換去敏編輯：',
+        brushHint: '手指或滑鼠拖曳即可塗抹柔霧遮蔽',
+        btnMaskHeader: '一鍵遮蔽頂部聯絡人',
+        btnUndoMask: '還原原圖',
+        canvasReassure: 'AI 僅讀取你塗抹完成後的去敏畫面，系統不會儲存任何對話截圖。',
+        contextLabel: '補充前情提要（選填，幫助 AI 判斷背景與腦補濾鏡）',
+        contextPlaceholder: '例：認識三週、今天剛吃完我請客的餐酒館，對方說最近比較忙...',
+        storyLabel: '貼上對話文字，或像寫日記一樣描述今天的約會與互動經過：',
+        storyPlaceholder: '例：週末特別訂了很難排的餐廳帶對方去吃，全程我主動找話題也直接買單，回家後傳了三則訊息關心到家沒，隔了六小時只回一個貼圖說改天有空再約...',
+        budgetAccordionTitle: '選填：約會花費與月收入（計算槓桿壓力）',
+        spendLabel: '本次約會花費',
+        incomeLabel: '月收入基準',
+        leverageDefault: '單次約會超過月收入 5% 即觸發高槓桿預警，自動計入風險權重。',
+        leverageHigh: (pct) => `本次單次投入佔月收 ${pct}% — 已達高槓桿警戒門檻，將加重暈船風險係數`,
+        leverageSafe: (pct) => `本次單次投入佔月收 ${pct}% — 位於安全倉位範圍內`,
+        btnAnalyzeText: '啟動 AI 情感盤勢分析',
+        quotaDefault: '今日免費額度：每日 3 次（安全代理已啟用）',
+        quotaRemaining: (rem, lim) => `今日免費額度：剩餘 ${rem} / ${lim} 次`,
+        quotaUnlimited: '已啟用自訂 API Key（無次數限制）',
+        demoSectionTitle: '或直接點選範例體驗（免上傳，立即查看完整 K 線與翻牌）：',
+        demos: {
+          A: { tag: '背離警戒', title: '爆量滯漲', desc: '請大餐＋連發訊息，隔六小時回貼圖說改天約' },
+          B: { tag: '多頭順勢', title: '溫和放量', desc: '互動節奏健康對等，對方主動報備並提議回請' },
+          C: { tag: '拉高出貨', title: '墓碑上影線', desc: '偶爾丟出曖昧甜頭，隨後迅速冷淡已讀不回' }
+        },
+        loadingTitle: '正在拆解互動量價結構...',
+        loadingSteps: [
+          '[1/3] 啟動社交禮貌過濾器，提取互動回合...',
+          '[2/3] 獨立核算我方投入量 (V) 與對方真實買盤 (P)...',
+          '[3/3] 繪製分時 K 線型態，匹配 36 張操盤策略牌庫...'
+        ],
+        step2Title: '分時 K 線與雙軌儀表板',
+        metaLine: (stage, regime) => `關係階段：${stage} ｜ 盤勢：${regime}`,
+        labelP: '對方好感度 (買盤價 P)',
+        labelD: '暈船指數 (風險值 D)',
+        descPHigh: '真實買盤強勁',
+        descPMid: '訊號中性觀望',
+        descPLow: '買盤薄弱疲軟',
+        descDHigh: '高度暈船警戒',
+        descDMid: '中度背離風險',
+        descDLow: '情緒控管穩健',
+        balanceTitle: '投入量 (V) vs. 回饋價 (P) 平衡軸',
+        volLabelShort: '我方投入量 V',
+        biasLabelShort: '槓桿 / 腦補懲罰',
+        signalsHeading: 'DETECTED PATTERNS / 偵測盤面訊號',
+        chartHeading: '互動分時 K 線圖',
+        chartSubhint: '點擊任意 K 棒查看該回合證據',
+        convAsian: '珊瑚漲 / 綠跌',
+        convWestern: '綠漲 / 珊瑚跌',
+        volAxisLabel: 'VOL 我方投入量',
+        inspEvidencePrefix: '盤面證據：',
+        step3Title: '操盤策略塔羅儀式',
+        step3Sub: '依盤勢象限與 K 線型態路由對應解方',
+        statusWaiting: '待翻牌',
+        statusRevealed: '已解牌',
+        btnFlipTarot: '✦ 抽取本次操盤策略卡 ✦',
+        dossierActionLabel: 'NEXT MOVE / 下一步操盤指令',
+        dossierNoteLabel: 'ANALYST NOTE / AI 專屬盤後備註',
+        btnPosterText: '生成 9:16 雜誌診斷卡 (PNG)',
+        btnResetFlow: '重新開盤',
+        posterPrivacyNote: '分享海報自動隱藏所有原始截圖與聯絡資訊，專為 IG 限動與 Threads 設計。',
+        deckModalTitle: '36 張操盤解方塔羅牌庫',
+        deckModalSub: '威科夫四階段循環 × 情感風控紀律全覽',
+        filterAll: '全部 (36)',
+        quadrants: {
+          BULL: '多頭順勢組',
+          CONSOLIDATION: '盤整迷霧組',
+          DIVERGENCE: '背離警戒組',
+          BEAR: '空頭止損組'
+        },
+        riskLabels: {
+          BULL: '多頭健康',
+          CONSOLIDATION: '盤整觀察',
+          DIVERGENCE: '背離警戒',
+          BEAR: '觸發停損'
+        },
+        posterModalTitle: '9:16 情感盤勢診斷卡',
+        btnDownloadPoster: '下載 PNG 圖卡',
+        btnCopySummary: '複製短評',
+        posterTitle: '情感盤勢診斷卡',
+        posterChartCaption: '分時量價走勢（下方為我方投入量柱）',
+        posterFooterSub: '別用腦補談戀愛，掃碼測測你的感情量價結構',
+        apiModalTitle: '自訂 API 設定（選填）',
+        apiModalDesc: '網站已內建安全後端代理並提供每日免費額度，一般使用無需填寫。若你已用完今日免費額度，可在此暫存自己的 Gemini API Key（僅存於本機瀏覽器）解鎖無限次使用。',
+        apiInputLabel: '自訂 Gemini API Key',
+        btnClearApiKey: '清除',
+        btnSaveApiKey: '儲存',
+        toasts: {
+          maskedHeader: '已一鍵遮蔽頂部聯絡人資訊',
+          resetImg: '已還原目前截圖',
+          maxImgs: '最多僅支援同時分析 5 張截圖',
+          needImg: '請先上傳至少 1 張截圖，或點選下方範例體驗',
+          needText: '請輸入至少 10 字的互動經過，讓風控官有足夠證據',
+          needApiKey: '請先點右上角設定 Gemini API Key，或直接體驗下方 3 組內建範例',
+          done: '開盤診斷完成，請點擊 K 棒覆盤並抽取策略卡',
+          copied: '已複製診斷短評，可直接貼上分享',
+          savedApi: 'API 設定已儲存',
+          clearedApi: '已清除自訂 Key'
+        },
+        maskStamp: '已遮蔽聯絡人隱私'
+      },
+      en: {
+        brandTitle: 'K-Line Tarot',
+        navDeckLabel: '36-Card Deck',
+        heroEyebrow: 'EMOTIONAL MARKET ANALYSIS • NO-FILTER ORACLE',
+        heroHeadline: ['Stop romanticizing mixed signals.', 'Read the volume.'],
+        heroSubtitle: 'Upload chat screenshots or log a date. Our objective analyst maps your emotional candlestick chart and draws a strategy tarot card.',
+        step1Title: 'Input & Local Privacy Mask',
+        privacyPillText: 'Real-time only • Never stored',
+        tabScreenshotText: 'Chat Screenshots (1–5)',
+        tabTextLabel: 'Describe Date / Chat',
+        dropTitle: 'Tap or drop chat screenshots (up to 5)',
+        dropSub: 'Works with iMessage, WhatsApp, Hinge, IG • Redaction runs locally',
+        thumbHint: 'Tap a thumbnail to redact:',
+        brushHint: 'Drag with finger or mouse to softly mask names & faces',
+        btnMaskHeader: 'Mask Top Header',
+        btnUndoMask: 'Reset Image',
+        canvasReassure: 'AI only reads your masked canvas. Original images are never saved.',
+        contextLabel: 'Optional Context (helps detect rationalization bias)',
+        contextPlaceholder: 'e.g., 3rd date, I paid for dinner, they said they have been super busy...',
+        storyLabel: 'Paste text exchanges or describe how your date went:',
+        storyPlaceholder: 'e.g., Booked a hard-to-get restaurant and covered the bill. Sent three follow-up texts after getting home, and they replied 6 hours later with a thumbs-up and "we should hang out sometime"...',
+        budgetAccordionTitle: 'Optional: Date Cost & Monthly Income (Leverage Check)',
+        spendLabel: 'Date Spend',
+        incomeLabel: 'Monthly Income',
+        leverageDefault: 'Spending >5% of monthly income on a single date triggers a leverage alert.',
+        leverageHigh: (pct) => `${pct}% of monthly income — High-leverage alert added to risk score`,
+        leverageSafe: (pct) => `${pct}% of monthly income — Within healthy position sizing`,
+        btnAnalyzeText: 'Run Emotional Market Analysis',
+        quotaDefault: 'Daily Free Quota: 3 analyses/day (Secure Proxy)',
+        quotaRemaining: (rem, lim) => `Daily Free Quota: ${rem} / ${lim} left today`,
+        quotaUnlimited: 'Custom API Key active (Unlimited)',
+        demoSectionTitle: 'Or explore with instant editorial presets (no upload needed):',
+        demos: {
+          A: { tag: 'Divergence', title: 'High-Volume Stagnation', desc: 'Big dinner + triple-texting met with a 6-hour delayed sticker' },
+          B: { tag: 'Bullish', title: 'Steady Accumulation', desc: 'Balanced pacing, proactive check-ins, and mutual plans' },
+          C: { tag: 'Breadcrumbing', title: 'Graveyard Doji', desc: 'Occasional sweet talk followed by sudden silence' }
+        },
+        loadingTitle: 'Reading the emotional order book...',
+        loadingSteps: [
+          '[1/3] Applying polite brush-off filter & slicing turns...',
+          '[2/3] Separating your Volume (V) from their Price (P)...',
+          '[3/3] Plotting intraday candles & routing 36-card deck...'
+        ],
+        step2Title: 'Intraday K-Line & Dual-Track Dashboard',
+        metaLine: (stage, regime) => `Stage: ${stage}  |  Regime: ${regime}`,
+        labelP: 'Their Interest (Price P)',
+        labelD: 'Infatuation Risk (Index D)',
+        descPHigh: 'Strong genuine demand',
+        descPMid: 'Neutral / mixed signals',
+        descPLow: 'Weak buyer conviction',
+        descDHigh: 'High divergence alert',
+        descDMid: 'Moderate over-investing',
+        descDLow: 'Grounded emotional control',
+        balanceTitle: 'Your Volume (V) vs. Their Price (P)',
+        volLabelShort: 'Your Volume V',
+        biasLabelShort: 'Leverage / Bias',
+        signalsHeading: 'DETECTED MARKET PATTERNS',
+        chartHeading: 'Interactive Intraday K-Line',
+        chartSubhint: 'Tap any candle to inspect turn evidence',
+        convAsian: 'Coral Up / Sage Down',
+        convWestern: 'Sage Up / Coral Down',
+        volAxisLabel: 'VOL (Your Effort)',
+        inspEvidencePrefix: 'Evidence: ',
+        step3Title: 'Strategy Tarot Ritual',
+        step3Sub: 'Routed by market quadrant & candle pattern',
+        statusWaiting: 'Ready to Draw',
+        statusRevealed: 'Revealed',
+        btnFlipTarot: '✦ Draw Strategy Card ✦',
+        dossierActionLabel: 'NEXT MOVE / CONCRETE DIRECTIVE',
+        dossierNoteLabel: 'ANALYST NOTE / POST-MARKET REVIEW',
+        btnPosterText: 'Export 9:16 Editorial Poster (PNG)',
+        btnResetFlow: 'New Reading',
+        posterPrivacyNote: 'Raw chat screenshots are never included in the exported poster.',
+        deckModalTitle: 'The 36-Card Strategy Tarot Deck',
+        deckModalSub: 'Four Market Regimes × Grounded Dating Discipline',
+        filterAll: 'All (36)',
+        quadrants: {
+          BULL: 'Bullish Momentum',
+          CONSOLIDATION: 'Foggy Consolidation',
+          DIVERGENCE: 'Divergence Alert',
+          BEAR: 'Bearish Stop-Loss'
+        },
+        riskLabels: {
+          BULL: 'Healthy Bull',
+          CONSOLIDATION: 'Consolidating',
+          DIVERGENCE: 'Divergence Alert',
+          BEAR: 'Stop-Loss'
+        },
+        posterModalTitle: '9:16 Diagnostic Poster',
+        btnDownloadPoster: 'Download PNG',
+        btnCopySummary: 'Copy Note',
+        posterTitle: 'Emotional Market Report',
+        posterChartCaption: 'Intraday Price & Your Volume Bars',
+        posterFooterSub: 'Stop romanticizing mixed signals. Read your volume.',
+        apiModalTitle: 'Custom API Settings (Optional)',
+        apiModalDesc: 'This app already runs through a secure server proxy with a daily free quota. Optionally store your own Gemini API key locally in your browser for unlimited runs.',
+        apiInputLabel: 'Custom Gemini API Key',
+        btnClearApiKey: 'Clear',
+        btnSaveApiKey: 'Save',
+        toasts: {
+          maskedHeader: 'Top contact header masked',
+          resetImg: 'Image restored',
+          maxImgs: 'Up to 5 screenshots supported',
+          needImg: 'Please upload at least 1 screenshot or try a preset below',
+          needText: 'Please enter at least 10 characters of context',
+          needApiKey: 'Add a Gemini API Key via settings, or try the 3 presets below',
+          done: 'Analysis complete. Tap any candle and draw your card.',
+          copied: 'Summary copied to clipboard',
+          savedApi: 'API settings saved',
+          clearedApi: 'Custom key cleared'
+        },
+        maskStamp: 'PRIVACY MASKED'
+      },
+      ja: {
+        brandTitle: '恋のK線タロット',
+        navDeckLabel: '36枚デッキ',
+        heroEyebrow: 'EMOTIONAL MARKET ANALYSIS • NO-FILTER ORACLE',
+        heroHeadline: ['妄想で恋をしない。', '出来高と値動きで読む。'],
+        heroSubtitle: 'トーク画面やデートの出来事を入力するだけ。客観的な日中K線で温度差を可視化し、次の一手のタロットを引きます。',
+        step1Title: '状況入力とプライバシー保護',
+        privacyPillText: '即時解析・画像は保存しません',
+        tabScreenshotText: 'トークスクショ (1–5枚)',
+        tabTextLabel: 'デート・会話の記録',
+        dropTitle: 'トーク画面のスクショを選択またはドロップ（最大5枚）',
+        dropSub: 'LINE / Instagram / マッチングアプリ対応・ぼかし処理は端末内で完結',
+        thumbHint: 'サムネイルをタップしてモザイク編集：',
+        brushHint: '指やマウスでなぞって名前やアイコンをぼかせます',
+        btnMaskHeader: '上部の連絡先を一括ぼかし',
+        btnUndoMask: '元に戻す',
+        canvasReassure: 'AIはぼかし済みの画像のみを読み取り、元画像は一切保存されません。',
+        contextLabel: '補足メモ（任意・思い込みバイアス判定に活用）',
+        contextPlaceholder: '例：出会って3週間、今日は自分がご馳走したが最近バタバタしていると言われた...',
+        storyLabel: '会話テキストを貼り付けるか、デートの流れをそのまま書いてください：',
+        storyPlaceholder: '例：予約困難なお店を頑張って取って全額払った。帰宅後に3通送ったけど、6時間後にスタンプ1個と「また今度行こうね」だけだった...',
+        budgetAccordionTitle: '任意：デート費用と月収（レバレッジ診断）',
+        spendLabel: '今回のデート費用',
+        incomeLabel: '月収の目安',
+        leverageDefault: '1回のデート費用が月収の5%を超えると、高レバレッジ警告がリスクに加算されます。',
+        leverageHigh: (pct) => `月収の ${pct}% を投入 — 高レバレッジ警告がリスク係数に加算されます`,
+        leverageSafe: (pct) => `月収の ${pct}% を投入 — 無理のない安全ポジション内です`,
+        btnAnalyzeText: 'AI 恋愛相場を解析する',
+        quotaDefault: '本日の無料枠：1日3回まで（安全プロキシ稼働中）',
+        quotaRemaining: (rem, lim) => `本日の無料枠：残り ${rem} / ${lim} 回`,
+        quotaUnlimited: 'カスタムAPIキー適用中（回数無制限）',
+        demoSectionTitle: 'まずはサンプルで体験（アップロード不要でK線とタロットを確認）：',
+        demos: {
+          A: { tag: 'ダイバージェンス', title: '出来高急増・上値重し', desc: 'ご馳走＋連投メッセージに6時間後スタンプと社交辞令' },
+          B: { tag: '上昇トレンド', title: '健全な出来高増', desc: '返信ペースも費用感も対等で、相手から次回の提案あり' },
+          C: { tag: '高値掴み注意', title: 'トウバの上ヒゲ', desc: 'たまに甘い言葉を投げてから急に既読スルーで冷淡に' }
+        },
+        loadingTitle: '恋愛の需給バランスを解析中...',
+        loadingSteps: [
+          '[1/3] 社交辞令フィルターを起動し、会話ターンを分割中...',
+          '[2/3] 自分の投入量 (V) と相手の熱量 (P) を独立算出中...',
+          '[3/3] 日中K線を描画し、36枚の戦略デッキから最適札を選定中...'
+        ],
+        step2Title: '日中K線とデュアル指標ボード',
+        metaLine: (stage, regime) => `関係フェーズ：${stage} ｜ 相場：${regime}`,
+        labelP: '相手の好感度 (買圧 P)',
+        labelD: '沼り警戒度 (リスク D)',
+        descPHigh: '本物の買い需要あり',
+        descPMid: '中立・様子見シグナル',
+        descPLow: '温度感・買い意欲が希薄',
+        descDHigh: '高リスクの沼り警戒',
+        descDMid: '中程度の温度差あり',
+        descDLow: '冷静なリスク管理状態',
+        balanceTitle: '投入量 (V) vs. 相手の熱量 (P) バランス',
+        volLabelShort: '自分の投入量 V',
+        biasLabelShort: 'レバレッジ / バイアス',
+        signalsHeading: 'DETECTED PATTERNS / 検出シグナル',
+        chartHeading: 'インタラクティブ日中K線',
+        chartSubhint: '各ローソク足をタップして根拠を確認',
+        convAsian: '陽線コーラル / 陰線グリーン',
+        convWestern: '陽線グリーン / 陰線コーラル',
+        volAxisLabel: 'VOL 自分の投入量',
+        inspEvidencePrefix: '相場の根拠：',
+        step3Title: '恋愛トレード戦略タロット',
+        step3Sub: '相場象限とローソク足パターンから最適札を選定',
+        statusWaiting: 'ドロー待機',
+        statusRevealed: '開封済み',
+        btnFlipTarot: '✦ 戦略タロットカードを引く ✦',
+        dossierActionLabel: 'NEXT MOVE / 次の具体的な一手',
+        dossierNoteLabel: 'ANALYST NOTE / AI 専属アフターコメント',
+        btnPosterText: '9:16 診断ポスターを作成 (PNG)',
+        btnResetFlow: 'もう一度診断する',
+        posterPrivacyNote: '元のトーク画面や個人情報は一切含まれません。SNSシェアに最適です。',
+        deckModalTitle: '36枚の恋愛トレード戦略デッキ',
+        deckModalSub: '相場4局面 × 自分を守る恋愛リスク管理',
+        filterAll: 'すべて (36)',
+        quadrants: {
+          BULL: '上昇トレンド群',
+          CONSOLIDATION: 'レンジ迷霧群',
+          DIVERGENCE: 'ダイバージェンス警戒群',
+          BEAR: '損切り撤退群'
+        },
+        riskLabels: {
+          BULL: '健全な上昇',
+          CONSOLIDATION: 'レンジ様子見',
+          DIVERGENCE: '温度差警戒',
+          BEAR: '損切り水準'
+        },
+        posterModalTitle: '9:16 恋愛相場診断カード',
+        btnDownloadPoster: 'PNG を保存',
+        btnCopySummary: '要約をコピー',
+        posterTitle: '恋愛相場診断カルテ',
+        posterChartCaption: '日中K線と投入出来高（下部バー）',
+        posterFooterSub: '妄想で恋をしない。出来高と値動きで自分を守ろう。',
+        apiModalTitle: 'カスタム API 設定（任意）',
+        apiModalDesc: '安全なサーバー経由で毎日無料枠をご利用いただけます。無料枠を使い切った場合や無制限に使いたい場合のみ、ご自身のGemini APIキーを端末内に保存できます。',
+        apiInputLabel: 'カスタム Gemini API Key',
+        btnClearApiKey: '削除',
+        btnSaveApiKey: '保存',
+        toasts: {
+          maskedHeader: '上部の連絡先エリアをぼかしました',
+          resetImg: '画像を元に戻しました',
+          maxImgs: '画像は最大5枚までアップロード可能です',
+          needImg: 'スクショを1枚以上選ぶか、下のサンプルをお試しください',
+          needText: '根拠を分析するため10文字以上入力してください',
+          needApiKey: '右上の設定からAPIキーを入力するか、下のサンプルをお試しください',
+          done: '解析完了。ローソク足をタップしてタロットを引いてください',
+          copied: '診断要約をクリップボードにコピーしました',
+          savedApi: 'API設定を保存しました',
+          clearedApi: 'カスタムキーを削除しました'
+        },
+        maskStamp: 'プライバシー保護済み'
+      }
+    };
+
+    /* =========================================================================
+       2. QUADRANT METADATA & FULL 36-CARD TRILINGUAL STRATEGY TAROT DECK
+       ========================================================================= */
+    const QUADRANT_META = {
+      BULL: {
+        color: '#D96B5B',
+        pill: 'bg-coral-soft text-coral',
+        badge: 'bg-coral-soft text-coral border border-coral/20'
+      },
+      CONSOLIDATION: {
+        color: '#5B8C76',
+        pill: 'bg-sage-soft text-sage',
+        badge: 'bg-sage-soft text-sage border border-sage/20'
+      },
+      DIVERGENCE: {
+        color: '#C59449',
+        pill: 'bg-ochre-soft text-ochre',
+        badge: 'bg-ochre-soft text-ochre border border-ochre/25'
+      },
+      BEAR: {
+        color: '#7B6274',
+        pill: 'bg-plum-soft text-plum',
+        badge: 'bg-plum-soft text-plum border border-plum/20'
+      }
+    };
+
+    const TAROT_DECK = [
+      // --- BULL (01 - 09) ---
+      {
+        id: 1, q: 'BULL', tags: ['breakout', 'invite'],
+        'zh-TW': { name: '帶量突破', signal: '互動頻率與深度同步拉升，對方出現主動邀約', comment: '這不是你腦補，是真實買盤進場了。', action: '24 小時內順勢接球，直接給出兩個具體時段敲定下次見面，別裝酷錯過起漲點。' },
+        en: { name: 'Volume Breakout', signal: 'Frequency and depth climb together with an active invite', comment: 'Not your imagination—real buyer demand just stepped in.', action: 'Catch the pass within 24 hours and suggest two concrete time slots instead of playing hard to get.' },
+        ja: { name: '出来高伴うブレイク', signal: '頻度と深さが同時に伸び、相手から具体的な誘いあり', comment: '気のせいではない。本物の買い需要が入った。', action: '24時間以内に素直にボールを受け取り、具体的な候補日を2つ提案して次へ繋げよう。' }
+      },
+      {
+        id: 2, q: 'BULL', tags: ['support_bounce', 'long_lower_wick'],
+        'zh-TW': { name: '回測支撐', signal: '短暫冷場後，對方主動解釋忙碌並拉回熱度', comment: '長下影線確認底部有護盤，心態穩住。', action: '大方回應對方的善意，不追問剛才去哪，維持輕鬆節奏繼續互動。' },
+        en: { name: 'Support Retest', signal: 'Brief lull followed by proactive reassurance and warm recovery', comment: 'That long lower wick proves real support—stay steady.', action: 'Match their warmth gracefully without interrogating their schedule. Keep the rhythm relaxed.' },
+        ja: { name: 'サポート確認反発', signal: '一時的な間が空いた後、相手から丁寧に理由を伝えて回復', comment: '長い下ヒゲは本物の買い支えの証拠。焦るな。', action: '相手の誠意を穏やかに受け止め、不在の理由を詮索せず心地よいテンポを保とう。' }
+      },
+      {
+        id: 3, q: 'BULL', tags: ['steady_accumulation', 'balanced'],
+        'zh-TW': { name: '溫和放量', signal: '好感穩定爬升，雙方時間與金錢投入對等', comment: '最健康的慢牛走勢，比一夜暴漲更長久。', action: '維持現有聯絡頻率與預算水位，專注挖掘共同興趣，不必急著拉高槓桿。' },
+        en: { name: 'Steady Accumulation', signal: 'Interest climbs steadily with balanced time and budget effort', comment: 'A healthy slow bull outlasts every overnight spike.', action: 'Keep your current pacing and budget comfortable. Focus on shared curiosity rather than over-leveraging.' },
+        ja: { name: '健全な出来高増', signal: '好感度が安定上昇し、時間と費用の負担も対等', comment: '急騰よりずっと長持ちする、理想的な緩やか上昇相場。', action: '今の連絡頻度と無理のない予算感を維持し、共通の話題を深めることに集中しよう。' }
+      },
+      {
+        id: 4, q: 'BULL', tags: ['bullish_alignment'],
+        'zh-TW': { name: '多頭排列', signal: '聊天熱度、線下互動、約會後回饋三項全面正向', comment: '短中長期趨勢一致，市場共識已形成。', action: '安排一次半日以上的共同體驗（如看展、小旅行），測試長時間相處的真實默契。' },
+        en: { name: 'Bullish Alignment', signal: 'Texting, in-person chemistry, and post-date follow-up all align', comment: 'Short, mid, and long-term signals are in full consensus.', action: 'Plan a half-day shared experience (exhibit, day trip) to test real compatibility over longer hours.' },
+        ja: { name: 'パーフェクトオーダー', signal: '会話・対面・デート後の余韻すべてが上向きで一致', comment: '短中長期すべてのトレンドが揃った。市場の合意は完了。', action: '展示会や日帰り小旅行など半日以上の体験を計画し、長時間一緒にいる相性を確かめよう。' }
+      },
+      {
+        id: 5, q: 'BULL', tags: ['golden_cross', 'vulnerability'],
+        'zh-TW': { name: '黃金交叉', signal: '對方開始卸下心防，分享脆弱面或私密日常', comment: '防備線已被突破，情感籌碼正在向你集中。', action: '用同等級的真誠自我揭露作回饋，少講大道理，多給情緒共鳴。' },
+        en: { name: 'Golden Cross', signal: 'They lower their guard and share personal stories or vulnerability', comment: 'Defenses just crossed upward—trust is consolidating toward you.', action: 'Reciprocate with equal honesty. Skip unsolicited advice and offer genuine emotional resonance.' },
+        ja: { name: 'ゴールデンクロス', signal: '相手が警戒を解き、本音や日常の弱みを見せ始めた', comment: '心の抵抗線を突破。信頼の玉があなたへ集まっている。', action: '正論やアドバイスは控え、同じくらいの自己開示と共感で誠実に応えよう。' }
+      },
+      {
+        id: 6, q: 'BULL', tags: ['take_profit'],
+        'zh-TW': { name: '鎖定獲利', signal: '當前約會或通話氣氛極佳、雙方意猶未盡', comment: '高手不在最高點硬凹，而在氣氛最好時收手。', action: '在聊得最開心時優雅結束這次互動，留下「還想再見你」的餘韻與期待感。' },
+        en: { name: 'Lock In Gains', signal: 'Current date or call feels electric and effortless', comment: 'Pros exit near the peak instead of dragging the session flat.', action: 'End the date or call warmly while energy is still high, leaving anticipation for the next round.' },
+        ja: { name: '利益確定の美学', signal: '今のデートや通話が最高に盛り上がり名残惜しい', comment: '上級者はダラダラ粘らず、一番いい空気で美しく締める。', action: '盛り上がりのピークで爽やかに切り上げ、「また会いたい」という余韻を残そう。' }
+      },
+      {
+        id: 7, q: 'BULL', tags: ['right_side_add', 'reciprocal_spend'],
+        'zh-TW': { name: '右側加碼', signal: '對方主動回請、送小禮物或專程為你調整行程', comment: '確認對方真金白銀投入，不是口頭喊多。', action: '適度升級你的用心（如記住對方提過的細節準備小驚喜），讓正向循環加速。' },
+        en: { name: 'Right-Side Add', signal: 'They treat you back, bring a small gift, or rearrange their schedule', comment: 'Real skin in the game—not just empty verbal hype.', action: 'Thoughtfully level up your care (remember a detail they mentioned) to compound the momentum.' },
+        ja: { name: '順張り買い増し', signal: '相手からご馳走や差し入れ、予定調整など実行動あり', comment: '口先だけでなく、ちゃんと実弾で投資してくれている。', action: '相手が話していた好みを覚えた小さな気遣いで応え、良い循環を加速させよう。' }
+      },
+      {
+        id: 8, q: 'BULL', tags: ['gap_up'],
+        'zh-TW': { name: '跳空開高', signal: '某次見面或事件後，對方熱情瞬間翻倍', comment: '基本面出現重大利多，但別被多巴胺沖昏頭。', action: '享受升溫，但保持原有工作與生活作息不亂，避免過度黏膩反而嚇跑對方。' },
+        en: { name: 'Gap Up Open', signal: 'After one great meetup, their warmth suddenly doubles', comment: 'Strong catalyst—enjoy the rally without losing your footing.', action: 'Savor the spark while keeping your work, friends, and sleep routine intact so intensity stays grounded.' },
+        ja: { name: '窓開け急騰', signal: '一度のデートを境に相手の熱量が一気に跳ね上がった', comment: '強い好材料が出た。ただドーパミンに飲まれるな。', action: '急接近を楽しみつつも自分の生活リズムと予定は崩さず、余裕を保とう。' }
+      },
+      {
+        id: 9, q: 'BULL', tags: ['main_uptrend'],
+        'zh-TW': { name: '主升段確認', signal: '連續多日高互動、專屬稱呼，並開始討論未來行程', comment: '趨勢已徹底確立，再觀望就真的變踏空了。', action: '挑一個自然舒服的時機直球表達心意或確認關係，停止無意義的試探。' },
+        en: { name: 'Primary Uptrend', signal: 'Consistent warmth, inside jokes, and future plans on the calendar', comment: 'The trend is undeniable—hesitating now risks missing the move.', action: 'Pick a natural, relaxed moment to state your feelings clearly and define where this is heading.' },
+        ja: { name: '本上昇トレンド確定', signal: '連日の濃いやり取りと未来の予定共有が自然に続く', comment: 'トレンドは完全に確立。様子見しすぎると機会損失になる。', action: '無意味な駆け引きをやめ、心地よいタイミングで素直に気持ちや関係性を伝えよう。' }
+      },
+
+      // --- CONSOLIDATION (10 - 18) ---
+      {
+        id: 10, q: 'CONSOLIDATION', tags: ['doji', 'neutral'],
+        'zh-TW': { name: '十字變盤線', signal: '對話有來有往卻缺乏推進，多空力道持平', comment: '方向未明的十字路口，別急著幫對方寫劇本。', action: '丟出一顆低成本試探球（如分享有趣地點順口約咖啡），看對方接球意願再定方向。' },
+        en: { name: 'Crossroads Doji', signal: 'Polite back-and-forth with neither warmth nor coldness leading', comment: 'Indecisive tape—stop writing fan fiction in your head.', action: 'Toss a low-stakes invite (e.g., a casual coffee spot) and let their response reveal the true direction.' },
+        ja: { name: '迷いの十字線', signal: '会話は続くが進展もなく、強気と弱気が拮抗している', comment: '方向感なき十字路。頭の中で勝手に脚本を書くな。', action: '気軽なカフェ提案など低コストな誘いを1球投げ、相手の反応で方向を見極めよう。' }
+      },
+      {
+        id: 11, q: 'CONSOLIDATION', tags: ['low_volume_flat'],
+        'zh-TW': { name: '量縮橫盤', signal: '雙方客氣禮貌、回覆間隔偏長但仍維持互動', comment: '沒人想先犯錯，結果把行情耗成一灘死水。', action: '戒掉「吃飽沒、在幹嘛」的無效寒暄，換一個帶個人觀點或生活反差的新話題破冰。' },
+        en: { name: 'Low-Volume Flatline', signal: 'Polite replies with long gaps—safe but stagnant', comment: 'Both sides are playing too safe and draining all momentum.', action: 'Drop dry small talk ("how was your day") and share a vivid opinion, meme, or quirky story instead.' },
+        ja: { name: '薄商い横ばい', signal: '丁寧だが返信間隔が長く、当たり障りのない会話が続く', comment: 'お互い慎重すぎて相場が完全に停滞している。', action: '「お疲れ様・何してる？」を卒業し、自分の価値観や面白い発見を投げて空気を変えよう。' }
+      },
+      {
+        id: 12, q: 'CONSOLIDATION', tags: ['stay_cash', 'mixed_signals'],
+        'zh-TW': { name: '空手觀望', signal: '對方忽冷忽熱，現有證據不足以判斷好感', comment: '看不懂的盤就別下單，空手本身就是最高級的部位。', action: '接下來 48 小時停止主動開話題，把時間留給自己，觀察對方是否會主動補量。' },
+        en: { name: 'Sit on Cash', signal: 'Hot-and-cold cadence with not enough clear data to call a trend', comment: 'Never trade a chart you cannot read—staying flat is a power move.', action: 'Pause initiating for 48 hours. Pour that energy into your own day and watch if they step in.' },
+        ja: { name: 'ノーポジ様子見', signal: '温度差に波があり、好意を判断する材料が不足している', comment: '読めない相場では動くな。何もしないのも立派な戦略。', action: 'これから48時間は自分から話題を振らず、相手が自発的に動いてくるか静観しよう。' }
+      },
+      {
+        id: 13, q: 'CONSOLIDATION', tags: ['slow_burn'],
+        'zh-TW': { name: '慢熱鎖籌碼', signal: '對方回覆偏慢，但每次內容認真、有延續性', comment: '這不是敷衍，是低波動價值股的正常節奏。', action: '放慢你的期待與回覆焦慮，給關係多一點發酵時間，別用秒回逼出對方壓力。' },
+        en: { name: 'Slow-Burn Value', signal: 'Slower reply speed, yet every message is thoughtful and engaged', comment: 'Not disinterest—just the calm pace of a low-volatility compounder.', action: 'Dial down reply-time anxiety and give the connection room to breathe instead of forcing rapid pings.' },
+        ja: { name: 'スローな優良株', signal: '返信は遅めだが、一通ごとの内容が丁寧で会話が広がる', comment: '塩対応ではない。ボラティリティが低い堅実銘柄のテンポ。', action: '返信速度に一喜一憂せず、即レスで圧をかけないようにじっくり関係を温めよう。' }
+      },
+      {
+        id: 14, q: 'CONSOLIDATION', tags: ['range_bound'],
+        'zh-TW': { name: '箱型震盪', signal: '每次逼近曖昧邊界，對方就轉移話題退回朋友區', comment: '上方壓力線極為明確，硬撞只會頭破血流。', action: '先退回輕鬆好玩的朋友位階，暫停一切情感施壓與暗示，重新累積無壓力好感。' },
+        en: { name: 'Box Resistance', signal: 'Every time things get flirty, they steer back to safe friend territory', comment: 'Clear overhead resistance—ramming into it only hurts.', action: 'Step back into light, zero-pressure banter. Drop hints and emotional nudges while rebuilding ease.' },
+        ja: { name: 'ボックス圏の壁', signal: '恋愛モードに近づくと話題を逸らして友達枠へ戻る', comment: '上値抵抗線がくっきり見えている。無理に突っ込むな。', action: '好意のアピールや探りを一旦止め、居心地のいい友人距離に戻って信頼を積み直そう。' }
+      },
+      {
+        id: 15, q: 'CONSOLIDATION', tags: ['illiquid_text'],
+        'zh-TW': { name: '流動性不足', signal: '停留在純文字聊天已久，遲遲沒有線下見面', comment: '純打字都是紙上富貴，見了面才知道有沒有真實成交量。', action: '停止隔空猜心，直接提出一個 1 小時內、無壓力的日間小約會（如喝杯飲料）驗貨。' },
+        en: { name: 'Text-Only Illiquidity', signal: 'Weeks of endless texting with no actual in-person meetup', comment: 'Pen-pal chemistry is paper gains until you meet in real life.', action: 'Stop guessing over pixels. Propose a breezy 1-hour daytime coffee meetup to test real liquidity.' },
+        ja: { name: '流動性不足の文通', signal: 'メッセージばかり長く続き、なかなか対面デートに進まない', comment: '文字だけの盛り上がりは含み益に過ぎない。会ってこそ本物。', action: '画面越しの推測をやめ、昼間の1時間カフェなど気軽な対面アポをシンプルに提案しよう。' }
+      },
+      {
+        id: 16, q: 'CONSOLIDATION', tags: ['macro_noise'],
+        'zh-TW': { name: '消息面干擾', signal: '對方明確處於趕專案、考試或家庭忙碌期', comment: '外部總經事件造成的短期波動，未必針對你。', action: '傳一句不要求回覆的簡短打氣（如「忙完好好休息」），接著安靜退場，別在此時討拍。' },
+        en: { name: 'Macro Noise', signal: 'They are genuinely swamped with deadlines, exams, or family matters', comment: 'External macro volatility—do not misread it as personal rejection.', action: 'Send one warm, no-reply-needed note ("hope your week wraps smoothly") and give them quiet space.' },
+        ja: { name: '外部要因ノイズ', signal: '仕事や試験・家庭の繁忙期であることが明確に共有されている', comment: '外部マクロ要因による一時的な変動。自分への拒絶と決めつけるな。', action: '「落ち着いたらゆっくり休んでね」と返信不要の一言だけ送り、静かに引くのがベスト。' }
+      },
+      {
+        id: 17, q: 'CONSOLIDATION', tags: ['fake_breakdown'],
+        'zh-TW': { name: '假跌破洗盤', signal: '對方偶爾一句話略顯平淡，但整體互動仍穩定', comment: '別拿放大鏡檢視單一字句，你的內耗比盤面更危險。', action: '關掉聊天視窗 3 小時、禁止反覆重讀對話，改以至少三天的整體趨勢來判斷。' },
+        en: { name: 'False Shakeout', signal: 'One dry text rattled you even though the broader trend is steady', comment: 'Your overthinking is riskier than one plain message.', action: 'Close the chat for 3 hours, stop re-reading screenshots, and judge by a 3-day moving average instead.' },
+        ja: { name: 'ダマシの振り落とし', signal: '一通だけ少しそっけなかったが、全体の流れは安定している', comment: '一言を顕微鏡で覗くな。一番の敵は相場より自分の深読み。', action: '3時間はトーク画面を閉じて読み返し禁止。最低3日間の流れで冷静に判断しよう。' }
+      },
+      {
+        id: 18, q: 'CONSOLIDATION', tags: ['await_catalyst'],
+        'zh-TW': { name: '靜待催化劑', signal: '相處舒服自在，卻始終少了一點心動火花', comment: '基本面不差，但缺乏讓市場重新定價的題材。', action: '跳脫制式吃飯聊天，安排一個帶新鮮感或輕微互動張力的行程（如市集、桌遊、看夜景）。' },
+        en: { name: 'Awaiting Catalyst', signal: 'Comfortable vibe, yet lacking a spark to shift gears', comment: 'Solid fundamentals—just missing a fresh catalyst to re-rate.', action: 'Skip the routine sit-down dinner. Suggest an interactive outing (market, arcade, scenic walk).' },
+        ja: { name: '材料待ちの膠着', signal: '居心地は悪くないが、恋愛の火花がもう一歩足りない', comment: '基礎条件は良好。ただ再評価のきっかけが不足している。', action: '定番の食事デートから離れ、体験型スポットや夜景など新鮮な刺激のある予定を組もう。' }
+      },
+
+      // --- DIVERGENCE (19 - 27) ---
+      {
+        id: 19, q: 'DIVERGENCE', tags: ['volume_price_divergence', 'high_volume_stagnation'],
+        'zh-TW': { name: '爆量滯漲', signal: '我方字數、花費與主動度狂飆，對方熱度卻不動', comment: '你都快把籌碼打光了，股價卻紋絲不動，教科書級頂背離。', action: '立刻將主動聯絡頻率砍半，收回過多的小作文與貼心舉動，測試真實支撐在哪。' },
+        en: { name: 'High-Volume Stagnation', signal: 'Your texts, effort, and spend surge while their warmth stays flat', comment: 'You are burning through all your ammo on a flatlining price—textbook divergence.', action: 'Cut your initiation rate in half immediately. Pull back paragraphs and over-giving to find real support.' },
+        ja: { name: '出来高急増・上値重し', signal: '自分の長文・出費・積極性が急増する一方、相手の温度は横ばい', comment: '弾薬を使い切りそうなのに株価が動かない、教科書通りのダイバージェンス。', action: '自分からの連絡頻度を即座に半減させ、過剰な気遣いを引いて相手の本音を見極めよう。' }
+      },
+      {
+        id: 20, q: 'DIVERGENCE', tags: ['graveyard_doji', 'breadcrumbing'],
+        'zh-TW': { name: '墓碑上影線', signal: '對方偶爾丟出超甜曖昧話，隨後迅速冷淡消失', comment: '標準拉高出貨手法，用低成本甜頭把你套在山頂。', action: '對口頭甜言蜜語全面打三折，只認對方實際為你騰出時間與行動的硬證據。' },
+        en: { name: 'Graveyard Doji', signal: 'Sudden sweet talk or flirting followed swiftly by cold silence', comment: 'Classic pump-and-dump—cheap breadcrumbs trapping you at the top.', action: 'Discount sweet words by 70%. Credit only hard proof: actual time carved out and consistent follow-through.' },
+        ja: { name: 'トウバの上ヒゲ', signal: '甘い言葉を投げた直後に急に冷淡・既読スルーへ急落', comment: '典型的な吊り上げ売り抜け。低コストな優しさに高値掴みされるな。', action: '口先の甘い言葉は3割引で受け取り、実際に時間を作ってくれる行動だけを信用しよう。' }
+      },
+      {
+        id: 21, q: 'DIVERGENCE', tags: ['excess_leverage', 'overspend'],
+        'zh-TW': { name: '嚴格降槓桿', signal: '單次約會支出遠超預算上限，或長期單方面買單接送', comment: '你在用高倍槓桿談戀愛，還沒在一起本金就快燒乾。', action: '下次約會改選平價輕鬆行程，將單次花費壓回安全預算內，觀察對方是否依然赴約。' },
+        en: { name: 'De-Leverage Now', signal: 'Single-date spend blows past safe budget or remains strictly one-sided', comment: 'You are trading romance on dangerous margin before any commitment exists.', action: 'Keep the next plan casual and budget-friendly. Watch whether they still show up happily without the splurge.' },
+        ja: { name: '厳格なレバレッジ縮小', signal: '1回のデート出費が予算超過、または送迎・奢りが一方通行', comment: '付き合う前に過剰レバレッジで元本を削っている危険水準。', action: '次は低予算で気軽なプランに切り替え、お金をかけなくても会いたがるか確かめよう。' }
+      },
+      {
+        id: 22, q: 'DIVERGENCE', tags: ['chasing_highs'],
+        'zh-TW': { name: '盲目追高', signal: '剛認識或互動極淺，卻已強烈情感綁定、幻想未來', comment: '還沒看過財報就想歐印，你愛上的是自己腦補的濾鏡。', action: '寫下對方三個讓你猶豫的真實缺點，把注意力強制拉回現實，至少再觀察兩週。' },
+        en: { name: 'Chasing the Rally', signal: 'Barely know each other yet already emotionally all-in on a fantasy', comment: 'Going all-in before reading the balance sheet—you are dating your projection.', action: 'Write down three real yellow flags you noticed and commit to observing calmly for two more weeks.' },
+        ja: { name: '根拠なき高値追い', signal: '出会って間もないのに強く執着し、未来まで妄想している', comment: '決算書も見ずにフルインベスト。恋しているのは脳内フィルターだ。', action: '相手の気になる点を3つ書き出して現実へ戻り、最低2週間は冷静な観察期間を置こう。' }
+      },
+      {
+        id: 23, q: 'DIVERGENCE', tags: ['overextended_ma'],
+        'zh-TW': { name: '均線正乖離', signal: '為了迎合對方不斷委屈自己、推掉朋友或犧牲睡眠', comment: '你已嚴重偏離自己的生活均線，隨時面臨情緒崩盤回調。', action: '本週立刻排滿兩個「完全沒有對方」的專屬行程，先把生活重心拉回自己身上。' },
+        en: { name: 'Overextended Bias', signal: 'Canceling friends, losing sleep, or shrinking yourself to fit their schedule', comment: 'You have stretched far from your personal baseline—mean reversion hurts.', action: 'Book two plans this week completely unrelated to them and reclaim your own center of gravity.' },
+        ja: { name: '移動平均からの大乖離', signal: '相手に合わせるため友人との予定や睡眠時間を削り続けている', comment: '自分の生活軸から乖離しすぎている。メンタル急落の前兆。', action: '今週中に「相手と無関係な楽しい予定」を2つ入れ、重心を自分の人生へ戻そう。' }
+      },
+      {
+        id: 24, q: 'DIVERGENCE', tags: ['polite_brushoff', 'vague_promise'],
+        'zh-TW': { name: '主力畫大餅', signal: '對方常講「改天約」「以後一起去」，卻從不給時間', comment: '只有利多新聞沒有實際業績，這叫無效承諾。', action: '不再替對方排程或追問；下次聽到「改天」，笑著回「好呀等你確定時間跟我說」即可。' },
+        en: { name: 'Empty Guidance', signal: 'Frequent "let us hang out sometime" with zero actual dates offered', comment: 'All press release, zero earnings—treat vague promises as zero.', action: 'Stop chasing their calendar. Next time they say "sometime," reply warmly: "Sounds good, let me know when you are free."' },
+        ja: { name: '空手形の材料出し', signal: '「また今度」「落ち着いたら行こう」ばかりで日程が決まらない', comment: '好材料の予告だけで実績ゼロ。社交辞令はノーカウント。', action: 'こちらから日程調整を追うのをやめ、「予定が分かったら教えてね」と軽く返して球を渡そう。' }
+      },
+      {
+        id: 25, q: 'DIVERGENCE', tags: ['concentrated_position'],
+        'zh-TW': { name: '籌碼過集中', signal: '把全部情緒價值與空閒時間押在單一曖昧對象身上', comment: '單押一檔高風險標的，對方已讀慢十分鐘你就全線跌停。', action: '建立情緒分散配置——多見朋友、投入興趣或保持開放認識新對象，降低單點脆弱度。' },
+        en: { name: 'Single-Stock Risk', signal: 'All your free time and mood swing on one unconfirmed crush', comment: 'Concentrated in one volatile pick—one slow reply crashes your day.', action: 'Diversify your emotional portfolio: see friends, dive into hobbies, and stay open to meeting others.' },
+        ja: { name: '一点集中リスク', signal: '全エネルギーと感情の浮き沈みを一人の相手に全賭けしている', comment: '高リスク銘柄に一点集中。返信が10分遅れるだけでストップ安。', action: '友人との時間・趣味・新しい出会いへ心の資産を分散し、一点依存から抜け出そう。' }
+      },
+      {
+        id: 26, q: 'DIVERGENCE', tags: ['averaging_down'],
+        'zh-TW': { name: '逆勢凹單', signal: '對方已顯露冷淡或拒絕，我方仍加倍討好試圖翻盤', comment: '虧損時加碼攤平是散戶爆倉的主因，感情裡也一樣。', action: '立刻停止送禮、道歉、長文解釋或卑微挽回，承認當下節奏不對，先徹底冷靜三天。' },
+        en: { name: 'Averaging Down', signal: 'Doubling down with gifts, apologies, or essays after they pull away', comment: 'Adding to a losing position blows up accounts—and self-respect.', action: 'Stop gifting, over-explaining, or pleading immediately. Accept the cool-down and take 72 hours of silence.' },
+        ja: { name: '逆張りナンピン買い', signal: '相手が冷めてきたのに、さらに尽くして挽回しようとしている', comment: '含み損でのナンピンは退場の最短ルート。恋愛でも同じ。', action: 'プレゼントや長文弁解を今すぐ停止し、流れが悪い事実を認めて3日間完全に距離を置こう。' }
+      },
+      {
+        id: 27, q: 'DIVERGENCE', tags: ['rationalization_bias'],
+        'zh-TW': { name: '濾鏡溢價', signal: '自述充滿「他只是太忙」「她比較害羞」等替對方開脫語句', comment: '你正在幫一檔疲軟的標的編造假財報，騙得了自己騙不了 K 線。', action: '把對方說的每句話套在「普通朋友」身上重看一次，拿掉濾鏡後再決定要不要繼續。' },
+        en: { name: 'Filter Premium', signal: 'Self-talk packed with excuses like "they are just busy or shy"', comment: 'You are cooking the books for an underperforming chart.', action: 'Re-read their messages as if a casual acquaintance sent them. Decide only after stripping the rose tint.' },
+        ja: { name: '妄想プレミアム', signal: '「忙しいだけ」「奥手なだけ」と相手の言い訳を自分で代弁している', comment: '業績不振の銘柄に粉飾決算を作るな。K線は嘘をつかない。', action: '相手の言動を「ただの知人」に置き換えて読み直し、フィルターを外してから判断しよう。' }
+      },
+
+      // --- BEAR (28 - 36) ---
+      {
+        id: 28, q: 'BEAR', tags: ['broken_support', 'downtrend'],
+        'zh-TW': { name: '跌破季線', signal: '互動熱度持續下滑，且已跌破過往相處的最低水準', comment: '結構已經由多翻空，別再幻想會奇蹟式 V 轉。', action: '將對方從「重點關注」降級為「普通聯絡人」，停止一切額外金錢與情緒投入。' },
+        en: { name: 'Broken Support', signal: 'Warmth steadily slides below your lowest past baseline', comment: 'The structure flipped bearish—stop praying for a miracle V-recovery.', action: 'Downgrade them from priority to casual contact and halt all extra time, money, and emotional spend.' },
+        ja: { name: '長期線割れ', signal: 'やり取りの熱量が右肩下がりで、過去の最低水準を下回った', comment: 'トレンドは完全に下向き転換。奇跡のV字回復を夢見るな。', action: '本命枠から「ただの連絡先」へ格下げし、これ以上の時間とお金の投資を止めよう。' }
+      },
+      {
+        id: 29, q: 'BEAR', tags: ['liquidity_dry_up', 'one_word_reply'],
+        'zh-TW': { name: '流動性枯竭', signal: '長期只回貼圖、單字敷衍或無故消失超過一天不解釋', comment: '市場已經沒有買盤了，只剩你一個人在對著空氣喊價。', action: '對方怎麼回，你就禮貌句點或不回，把最後一句話留給沉默，保住自己的體面。' },
+        en: { name: 'Liquidity Dry-Up', signal: 'Stickers, one-word replies, or 24h+ unexplained disappearances', comment: 'Zero bids left in the order book—you are bidding against air.', action: 'Match their minimal energy or let the thread end gracefully. Protect your dignity with silence.' },
+        ja: { name: '流動性の枯渇', signal: 'スタンプのみ・一言返信・丸一日以上の無言放置が常態化', comment: '板に買い注文がもう残っていない。一人で空に叫ぶのは終わり。', action: '無理に話題を繋ごうとせず、礼儀正しく終わらせるか静かに未返信で品格を守ろう。' }
+      },
+      {
+        id: 30, q: 'BEAR', tags: ['stop_loss', 'disrespect'],
+        'zh-TW': { name: '觸發停損線', signal: '出現不尊重、利用心態、把你當免費司機或單方面索取', comment: '已觸及核心底線，這不是正常波動，是本金面臨歸零。', action: '毫不猶豫執行紀律停損——停止接送、買單與隨傳隨到，直接切斷不對等消耗。' },
+        en: { name: 'Stop-Loss Hit', signal: 'Disrespect, one-sided favors, or treating you as an on-call convenience', comment: 'Core boundary breached—this is not normal volatility, it is capital wipeout.', action: 'Execute disciplined stop-loss without debate. End rides, bills, and on-demand availability immediately.' },
+        ja: { name: '損切りライン到達', signal: '尊重の欠如、都合のいい呼び出し、一方的な奢り要求が発生', comment: '核心の防衛線を割った。これは調整ではなく元本毀損だ。', action: '迷わず規律通りに損切り実行。送迎・ご馳走・即対応をすべて打ち切ろう。' }
+      },
+      {
+        id: 31, q: 'BEAR', tags: ['dead_cat_bounce'],
+        'zh-TW': { name: '死貓跳反彈', signal: '你一冷淡退場，對方突然丟一句「最近好嗎」試探溫度', comment: '空頭趨勢裡的短暫反彈，多半只是確認你還在不在魚池裡。', action: '保持平常心簡短回應，絕不因為一句低成本問候就瞬間原諒、重新滿倉投入。' },
+        en: { name: 'Dead Cat Bounce', signal: 'The moment you pull back, they drop a random "hey, how are you?"', comment: 'A classic bear-market bounce—usually just checking if you are still on the hook.', action: 'Keep your reply brief and calm. Never go back all-in over a zero-effort check-in.' },
+        ja: { name: 'デッドキャットバウンス', signal: 'こちらが引いた途端に「最近どう？」と急に連絡が来た', comment: '下落相場の一時的反発。まだキープ圏内にいるかの温度確認に過ぎない。', action: '平常心で短く返すだけに留め、低コストな一言で再び全力投資しないこと。' }
+      },
+      {
+        id: 32, q: 'BEAR', tags: ['forced_liquidation'],
+        'zh-TW': { name: '強制平倉', signal: '對方已明確發好人卡、只當朋友或另有發展對象', comment: '交易所已經幫你結算了，賴在場內只會讓自己更難看。', action: '大方說聲祝福並優雅離場，靜音或隱藏對方動態兩週，給自己乾淨的斷捨離空間。' },
+        en: { name: 'Forced Settlement', signal: 'They clearly friend-zoned you or chose to pursue someone else', comment: 'The exchange already closed the position—lingering only bruises pride.', action: 'Wish them well with grace, mute their stories for two weeks, and give yourself a clean exit.' },
+        ja: { name: '強制ロスカット', signal: '「友達でいたい」や他に気になる人がいると明確に告げられた', comment: '取引所がすでに決済を完了した。場内に居座るほど傷が深くなる。', action: '潔く感謝を伝えて美しく退場し、SNSも2週間ミュートして心をリセットしよう。' }
+      },
+      {
+        id: 33, q: 'BEAR', tags: ['sunk_cost'],
+        'zh-TW': { name: '沉沒成本陷阱', signal: '明知沒結果，卻因為「已經花了很多時間和錢」捨不得放手', comment: '過去付出的已經是沉沒成本，繼續投入只會讓虧損擴大。', action: '把過往花費當成看清自己需求的學費，今天永遠是止損代價最低的一天。' },
+        en: { name: 'Sunk-Cost Trap', signal: 'Knowing it is going nowhere yet clinging on because of past time and spend', comment: 'Past effort is gone—pouring more in only compounds the loss.', action: 'Frame what you spent as tuition for sharper standards. Today is always the cheapest day to exit.' },
+        ja: { name: 'サンクコストの罠', signal: '脈がないと分かりつつ「ここまで費やしたから」と離れられない', comment: '過去の時間とお金は埋没費用。続けても損失が膨らむだけ。', action: 'これまでの出費は自分を知る授業料と割り切ろう。今日が最も安く撤退できる日。' }
+      },
+      {
+        id: 34, q: 'BEAR', tags: ['margin_call'],
+        'zh-TW': { name: '斷頭清倉', signal: '這段互動已嚴重拖垮你的睡眠、工作效率與自我價值感', comment: '這筆交易的風險已經外溢到你的核心資產，必須立刻清倉。', action: '果斷封存或刪除對話框，今晚去吃頓好料、好好睡一覺，先把自己的狀態救回來。' },
+        en: { name: 'Full Liquidation', signal: 'This dynamic is wrecking your sleep, focus, and self-worth', comment: 'Risk has spilled into your core life assets—liquidate immediately.', action: 'Archive or delete the thread tonight, eat a great meal, sleep deeply, and rescue your baseline.' },
+        ja: { name: '完全ポジション解消', signal: 'この関係が睡眠・仕事・自己肯定感を深刻に削っている', comment: '損失が人生のコア資産へ波及した。今すぐ全決済が必要。', action: 'トークを非表示・削除し、今夜は美味しいものを食べてぐっすり眠り、自分を取り戻そう。' }
+      },
+      {
+        id: 35, q: 'BEAR', tags: ['post_mortem'],
+        'zh-TW': { name: '退場覆盤', signal: '剛結束一段無果曖昧，處於不甘心或自我懷疑狀態', comment: '高手輸錢不怪市場，只覆盤自己的進場邏輯與風控漏洞。', action: '花 10 分鐘記下這次「最讓你暈船的瞬間」與「最早忽略的警訊」，下次不再踩同一個坑。' },
+        en: { name: 'Post-Trade Review', signal: 'Fresh out of a dead-end situationship, feeling bruised or doubtful', comment: 'Pros never blame the market—they audit their entry rules and blind spots.', action: 'Spend 10 minutes noting the earliest red flag you excused so you catch it instantly next time.' },
+        ja: { name: '退場後の振り返り', signal: '実らなかった恋の直後で、悔しさや自己否定が残っている', comment: '一流は相場を恨まず、エントリー基準と損切りルールだけを磨く。', action: '10分だけ「最初に見逃した違和感」をメモしておけば、次の恋は圧倒的に強くなる。' }
+      },
+      {
+        id: 36, q: 'BEAR', tags: ['cash_is_king'],
+        'zh-TW': { name: '現金為王', signal: '連續在多段關係裡耗盡心力，情緒與預算雙重疲乏', comment: '熊市裡拿著現金才是最強王者，沒必要為了談戀愛而亂開倉。', action: '宣布進入「情感休市期」兩週，把時間與預算全數投資在自己的外表、健康與快樂上。' },
+        en: { name: 'Cash Is King', signal: 'Burned out emotionally and financially after consecutive dead ends', comment: 'In a rough market, holding cash beats forcing a bad trade.', action: 'Declare a two-week dating holiday and invest every spare hour and dollar into your own joy and health.' },
+        ja: { name: 'キャッシュ・イズ・キング', signal: '立て続けの恋愛疲れで、メンタルも財布も消耗している', comment: '弱気相場では現金を持つ者が最強。無理に次の恋へ飛び込むな。', action: '2週間の恋愛休場宣言をして、時間もお金も自分の健康・美容・楽しみに全額投資しよう。' }
+      }
+    ];
+
+    /* =========================================================================
+       3. TRILINGUAL DEMO PRESETS (A: Divergence / B: Bull / C: Breadcrumbing)
+       ========================================================================= */
+    const DEMO_PRESETS = {
+      A: {
+        spend: 3800,
+        income: 55000,
+        'zh-TW': {
+          meta: { relationship_stage: '曖昧一個月', market_regime: 'DIVERGENCE' },
+          scores: { favorability_raw: 34, my_volume_raw: 86, excess_leverage_score: 74, bias_penalty: 15 },
+          detected_signals: ['量價頂背離', '禮貌性敷衍', '過度槓桿買單', '主力畫大餅'],
+          kline_segments: [
+            { step: 1, label: '高檔訂位開場', open: 50, high: 58, low: 46, close: 54, volume: 78, pattern_tag: '高成本起手', evidence: '我方提前兩週搶到熱門餐酒館並主動接送，對方準時赴約但聊天多由我方拋問題。' },
+            { step: 2, label: '用餐話題試探', open: 54, high: 60, low: 45, close: 48, volume: 72, pattern_tag: '買盤轉弱', evidence: '對方中途滑手機回覆訊息三次，我方分享工作趣事時只回「哈哈好酷喔」。' },
+            { step: 3, label: '全額買單護盤', open: 48, high: 56, low: 46, close: 52, volume: 95, pattern_tag: '爆量承接', evidence: '結帳 3,800 元我方搶先刷卡，對方客氣說「謝謝你破費了，下次再請你喝飲料」。' },
+            { step: 4, label: '返家連發關心', open: 52, high: 52, low: 36, close: 38, volume: 88, pattern_tag: '爆量長陰線', evidence: '到家後我方連續傳 3 則訊息關心安全並整理今天拍照的連結，已讀未回 4 小時。' },
+            { step: 5, label: '貼圖句點收尾', open: 38, high: 42, low: 30, close: 34, volume: 82, pattern_tag: '流動性枯竭', evidence: '隔六小時對方只回一個晚安貼圖加上「這陣子真的好忙，改天有空再約」。' }
+          ],
+          tarot_card: { card_id: 19, custom_note: '你花掉月收近 7% 請客又連發三則訊息救場，換來六小時後的晚安貼圖與「改天約」。籌碼快打光但股價紋絲不動，請立刻把主動頻率砍半。' }
+        },
+        en: {
+          meta: { relationship_stage: '1 Month Talking', market_regime: 'DIVERGENCE' },
+          scores: { favorability_raw: 34, my_volume_raw: 86, excess_leverage_score: 74, bias_penalty: 15 },
+          detected_signals: ['Volume-Price Divergence', 'Polite Brush-Off', 'Over-Leveraged Spend', 'Vague Guidance'],
+          kline_segments: [
+            { step: 1, label: 'High-Effort Opener', open: 50, high: 58, low: 46, close: 54, volume: 78, pattern_tag: 'Heavy Opening Bid', evidence: 'Booked a tough reservation two weeks ahead and drove across town; conversation relied mostly on your prompts.' },
+            { step: 2, label: 'Dinner Check-In', open: 54, high: 60, low: 45, close: 48, volume: 72, pattern_tag: 'Fading Conviction', evidence: 'They checked their phone three times mid-dinner and answered your story with a flat "haha nice."' },
+            { step: 3, label: 'Covering the Bill', open: 48, high: 56, low: 46, close: 52, volume: 95, pattern_tag: 'Volume Spike', evidence: 'You covered the full tab; they politely said "thanks so much, coffee on me sometime."' },
+            { step: 4, label: 'Triple-Text Follow-Up', open: 52, high: 52, low: 36, close: 38, volume: 88, pattern_tag: 'High-Vol Selloff', evidence: 'Sent three warm texts plus dinner photos after getting home; left on read for 4 hours.' },
+            { step: 5, label: 'Delayed Sticker Close', open: 38, high: 42, low: 30, close: 34, volume: 82, pattern_tag: 'Liquidity Dry-Up', evidence: 'Six hours later they replied with a single emoji and "been super swamped, let us hang sometime."' }
+          ],
+          tarot_card: { card_id: 19, custom_note: 'Nearly 7% of your monthly income and three follow-up texts only bought a 6-hour delayed sticker and a vague "sometime." Cut your initiation rate in half now.' }
+        },
+        ja: {
+          meta: { relationship_stage: '出会い1ヶ月', market_regime: 'DIVERGENCE' },
+          scores: { favorability_raw: 34, my_volume_raw: 86, excess_leverage_score: 74, bias_penalty: 15 },
+          detected_signals: ['出来高・価格ダイバージェンス', '社交辞令フィルター検知', '過剰レバレッジ出費', '空手形約束'],
+          kline_segments: [
+            { step: 1, label: '気合いの予約開始', open: 50, high: 58, low: 46, close: 54, volume: 78, pattern_tag: '高コスト始動', evidence: '2週間前から人気店を予約し送迎も担当。会話のリードはほぼ自分側だった。' },
+            { step: 2, label: '食事中の温度低下', open: 54, high: 60, low: 45, close: 48, volume: 72, pattern_tag: '買い意欲減退', evidence: '食事中にスマホ確認が3回。こちらの話題にも「なるほど、すごいね」と薄めの反応。' },
+            { step: 3, label: '全額ご馳走で買い支え', open: 48, high: 56, low: 46, close: 52, volume: 95, pattern_tag: '出来高急増', evidence: '会計を全額負担。相手は「ご馳走様！次はカフェ奢るね」と社交辞令で返答。' },
+            { step: 4, label: '帰宅後の連投フォロー', open: 52, high: 52, low: 36, close: 38, volume: 88, pattern_tag: '大出来高の陰線', evidence: '帰宅後に気遣いメッセージと写真を3連投したが、4時間既読のまま返信なし。' },
+            { step: 5, label: 'スタンプと社交辞令', open: 38, high: 42, low: 30, close: 34, volume: 82, pattern_tag: '流動性枯渇', evidence: '6時間後にスタンプ1個と「最近バタバタしてて、また今度行こうね」で終了。' }
+          ],
+          tarot_card: { card_id: 19, custom_note: '月収約7%の出費と3連投に対して、返ってきたのは6時間後のスタンプと「また今度」。今すぐ自分からの連絡頻度を半分に落とし、本当の温度を見極めよう。' }
+        }
+      },
+      B: {
+        spend: 950,
+        income: 55000,
+        'zh-TW': {
+          meta: { relationship_stage: '約會第 3 次', market_regime: 'BULL' },
+          scores: { favorability_raw: 78, my_volume_raw: 64, excess_leverage_score: 22, bias_penalty: 0 },
+          detected_signals: ['量價健康配合', '雙向主動延續', '真實回饋對等', '下週明確邀約'],
+          kline_segments: [
+            { step: 1, label: '輕鬆午茶開場', open: 55, high: 64, low: 52, close: 62, volume: 54, pattern_tag: '溫和開高', evidence: '兩人各自點餐平攤咖啡廳，對方主動聊起上週我提過的新展並分享心得。' },
+            { step: 2, label: '共同散步加溫', open: 62, high: 70, low: 60, close: 68, volume: 58, pattern_tag: '多頭推進', evidence: '逛市集時全程幾乎沒滑手機，對方主動幫我拿飲料並笑稱很喜歡我的幽默感。' },
+            { step: 3, label: '對方提議回請', open: 68, high: 76, low: 66, close: 74, volume: 60, pattern_tag: '真實買盤', evidence: '吃晚餐時對方堅持這頓由他出，說上次已經讓我買過電影票要互相。' },
+            { step: 4, label: '到家主動報備', open: 74, high: 78, low: 70, close: 76, volume: 62, pattern_tag: '穩健收紅', evidence: '分開 30 分鐘後對方先傳訊報平安，還附上剛才在市集偷拍的可愛街景。' },
+            { step: 5, label: '具體敲定下次', open: 76, high: 84, low: 74, close: 80, volume: 65, pattern_tag: '帶量緩漲', evidence: '對方主動問「下週六下午要不要一起去看那部電影？我先查好場次了」。' }
+          ],
+          tarot_card: { card_id: 3, custom_note: '預算控制在月收 2% 內卻換來對等回饋、主動報平安與具體下週邀約。這是最難得的健康慢牛盤，保持現在的自在節奏就很好。' }
+        },
+        en: {
+          meta: { relationship_stage: '3rd Date', market_regime: 'BULL' },
+          scores: { favorability_raw: 78, my_volume_raw: 64, excess_leverage_score: 22, bias_penalty: 0 },
+          detected_signals: ['Healthy Volume-Price', 'Mutual Curiosity', 'Reciprocal Effort', 'Concrete Next Invite'],
+          kline_segments: [
+            { step: 1, label: 'Easy Coffee Open', open: 55, high: 64, low: 52, close: 62, volume: 54, pattern_tag: 'Warm Open', evidence: 'Split casual coffee; they brought up an exhibit you mentioned last week without prompting.' },
+            { step: 2, label: 'Market Walk', open: 62, high: 70, low: 60, close: 68, volume: 58, pattern_tag: 'Steady Climb', evidence: 'Phones stayed tucked away the entire walk; easy laughter and engaged questions back and forth.' },
+            { step: 3, label: 'Reciprocal Treat', open: 68, high: 76, low: 66, close: 74, volume: 60, pattern_tag: 'Real Demand', evidence: 'They insisted on grabbing dinner since you covered movie tickets last time.' },
+            { step: 4, label: 'Proactive Check-In', open: 74, high: 78, low: 70, close: 76, volume: 62, pattern_tag: 'Clean Close', evidence: 'Texted first 30 minutes after parting with a candid photo from the afternoon.' },
+            { step: 5, label: 'Concrete Plan', open: 76, high: 84, low: 74, close: 80, volume: 65, pattern_tag: 'Slow Bull', evidence: 'Asked "Free next Saturday afternoon for that film? I already checked showtimes."' }
+          ],
+          tarot_card: { card_id: 3, custom_note: 'Under 2% of monthly income yet balanced effort, proactive check-ins, and a concrete Saturday invite. This is a textbook slow bull—keep your calm, authentic pace.' }
+        },
+        ja: {
+          meta: { relationship_stage: 'デート3回目', market_regime: 'BULL' },
+          scores: { favorability_raw: 78, my_volume_raw: 64, excess_leverage_score: 22, bias_penalty: 0 },
+          detected_signals: ['理想的な量価バランス', '双方向の会話展開', '対等な費用負担', '具体的な次回打診'],
+          kline_segments: [
+            { step: 1, label: '気軽なカフェ集合', open: 55, high: 64, low: 52, close: 62, volume: 54, pattern_tag: '穏やかな陽線', evidence: 'カフェは割り勘。先週自分が話した展示会の話を相手が覚えていて話題を広げてくれた。' },
+            { step: 2, label: 'マーケット散策', open: 62, high: 70, low: 60, close: 68, volume: 58, pattern_tag: '堅調な上昇', evidence: '散策中はほぼスマホを見ず会話に集中。自然体で笑顔が絶えない時間だった。' },
+            { step: 3, label: '相手からのご馳走', open: 68, high: 76, low: 66, close: 74, volume: 60, pattern_tag: '実弾の買い', evidence: '前回の映画代のお返しにと、夕食は相手が気持ちよく支払ってくれた。' },
+            { step: 4, label: '帰宅後の先手連絡', open: 74, high: 78, low: 70, close: 76, volume: 62, pattern_tag: '安定した引け', evidence: '解散30分後に相手から帰宅報告と今日撮った街並みの写真が届いた。' },
+            { step: 5, label: '次回日程の具体提案', open: 76, high: 84, low: 74, close: 80, volume: 65, pattern_tag: '緩やかな続伸', evidence: '「来週土曜の午後、あの映画どう？上映時間調べておいたよ」と具体的な提案あり。' }
+          ],
+          tarot_card: { card_id: 3, custom_note: '月収2%未満の無理ない予算で、対等な気遣いと具体的な来週の誘いが揃った理想的な緩やか上昇相場。今の心地よいペースをそのまま大切にしよう。' }
+        }
+      },
+      C: {
+        spend: 1800,
+        income: 55000,
+        'zh-TW': {
+          meta: { relationship_stage: '拉扯兩個月', market_regime: 'DIVERGENCE' },
+          scores: { favorability_raw: 39, my_volume_raw: 79, excess_leverage_score: 62, bias_penalty: 18 },
+          detected_signals: ['墓碑長上影線', '深夜拉高出貨', '選擇性已讀', '腦補合理化濾鏡'],
+          kline_segments: [
+            { step: 1, label: '深夜突發甜頭', open: 44, high: 74, low: 42, close: 50, volume: 75, pattern_tag: '墓碑上影線', evidence: '對方半夜突然傳「剛聽歌想到你欸」，我方秒回長文後對方隔天中午才回一個笑臉。' },
+            { step: 2, label: '我方順勢邀約', open: 50, high: 52, low: 35, close: 38, volume: 82, pattern_tag: '拉高出貨回落', evidence: '我方趁熱問這週五要不要吃飯，對方已讀 8 小時後回「可能要加班喔，看狀況」。' },
+            { step: 3, label: '限動活躍不回訊', open: 38, high: 40, low: 28, close: 32, volume: 70, pattern_tag: '假性忙碌破底', evidence: '對方發了跟朋友吃消夜的限動，卻完全略過我下午傳的訊息；你還替對方想「可能太累」。' },
+            { step: 4, label: '微幅丟球維溫', open: 32, high: 62, low: 30, close: 40, volume: 78, pattern_tag: '長上影線誘多', evidence: '見你一天沒密，對方又丟一句「你今天好安靜喔想你了」，你立刻滿血秒回。' },
+            { step: 5, label: '再度消失降溫', open: 40, high: 42, low: 31, close: 35, volume: 80, pattern_tag: '出貨套牢', evidence: '你認真問週末計畫後，對方只回「哈哈好喔先去洗澡」便消失到隔天。' }
+          ],
+          tarot_card: { card_id: 20, custom_note: '兩根明顯墓碑長上影線：每次用「想到你」把你拉高套在山頂，一談到實際見面就迅速冷淡蒸發。請對口頭甜頭直接打三折，只認具體行動。' }
+        },
+        en: {
+          meta: { relationship_stage: '2 Months On-and-Off', market_regime: 'DIVERGENCE' },
+          scores: { favorability_raw: 39, my_volume_raw: 79, excess_leverage_score: 62, bias_penalty: 18 },
+          detected_signals: ['Graveyard Doji', 'Late-Night Breadcrumbing', 'Selective Read', 'Rationalization Filter'],
+          kline_segments: [
+            { step: 1, label: 'Late-Night Breadcrumb', open: 44, high: 74, low: 42, close: 50, volume: 75, pattern_tag: 'Graveyard Doji', evidence: 'Random midnight text "heard a song that reminded me of you"; your heartfelt reply got a single emoji at noon.' },
+            { step: 2, label: 'Friday Invite Test', open: 50, high: 52, low: 35, close: 38, volume: 82, pattern_tag: 'Pump & Fade', evidence: 'Asked if they are free Friday; left on read 8 hours before "probably working late, we will see."' },
+            { step: 3, label: 'Active Stories, Silent Chat', open: 38, high: 40, low: 28, close: 32, volume: 70, pattern_tag: 'Credibility Drop', evidence: 'Posted late-night stories out with friends while ignoring your afternoon text; you excused them as "just tired."' },
+            { step: 4, label: 'Temperature Check', open: 32, high: 62, low: 30, close: 40, volume: 78, pattern_tag: 'Bull Trap Wick', evidence: 'After you went quiet for a day, they texted "so quiet today, miss you," pulling you right back in.' },
+            { step: 5, label: 'Ghosting Close', open: 40, high: 42, low: 31, close: 35, volume: 80, pattern_tag: 'Trapped at Top', evidence: 'The moment you suggested real weekend plans, they sent "haha gotta shower" and vanished overnight.' }
+          ],
+          tarot_card: { card_id: 20, custom_note: 'Two textbook Graveyard Dojis: cheap midnight flattery spikes your hopes, then every real plan triggers sudden silence. Discount words by 70% and demand actions.' }
+        },
+        ja: {
+          meta: { relationship_stage: '曖昧なまま2ヶ月', market_regime: 'DIVERGENCE' },
+          scores: { favorability_raw: 39, my_volume_raw: 79, excess_leverage_score: 62, bias_penalty: 18 },
+          detected_signals: ['トウバの長い上ヒゲ', '深夜の吊り上げ発言', '選択的既読スルー', '思い込みフィルター'],
+          kline_segments: [
+            { step: 1, label: '深夜の甘い一言', open: 44, high: 74, low: 42, close: 50, volume: 75, pattern_tag: 'トウバ上ヒゲ', evidence: '深夜に「今の曲で思い出した」と連絡。即レス長文を返したら翌昼に絵文字1個のみ。' },
+            { step: 2, label: '金曜デートの打診', open: 50, high: 52, low: 35, close: 38, volume: 82, pattern_tag: '急落売り抜け', evidence: '金曜の食事を誘うも8時間既読スルー後に「残業かも、また見とくね」。' },
+            { step: 3, label: 'SNS更新・返信放置', open: 38, high: 40, low: 28, close: 32, volume: 70, pattern_tag: '信頼度割れ', evidence: '友人との夜遊びストーリーを更新しつつ返信は放置。それでも「疲れてるだけ」と擁護。' },
+            { step: 4, label: '引き止めの一言', open: 32, high: 62, low: 30, close: 40, volume: 78, pattern_tag: 'ダマシの上昇', evidence: '1日連絡を控えたら「今日静かだね、寂しい」と来て即座に全力返信してしまった。' },
+            { step: 5, label: '具体案で再び消滅', open: 40, high: 42, low: 31, close: 35, volume: 80, pattern_tag: '高値掴み確定', evidence: '週末の予定を聞くと「お風呂入ってくるね」と流され翌日まで音信不通。' }
+          ],
+          tarot_card: { card_id: 20, custom_note: '見事な2本のトウバ上ヒゲ。「寂しい・思い出した」で高値掴みさせ、具体的な会う話になると消える典型パターン。口先の言葉は3割引で見て行動だけ信じよう。' }
+        }
+      }
+    };
+
+    /* =========================================================================
+       4. APPLICATION STATE & HELPERS
+       ========================================================================= */
+    const APP_STATE = {
+      lang: 'zh-TW',
+      asianColors: true, // true = Coral Up / Sage Down; false = Sage Up / Coral Down
+      activeTab: 'screenshot',
+      activeDemoKey: null,
+      lastResult: null,
+      selectedCandleIdx: 0,
+      isTarotFlipped: false,
+      activeDeckFilter: 'ALL',
+      quota: null
+    };
+
+    function t() {
+      return I18N[APP_STATE.lang] || I18N['zh-TW'];
+    }
+
+    function getUpColor() {
+      return APP_STATE.asianColors ? '#D96B5B' : '#5B8C76';
+    }
+
+    function getDownColor() {
+      return APP_STATE.asianColors ? '#5B8C76' : '#D96B5B';
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = 'info') {
+      const box = document.getElementById('toastBox');
+      const dot = document.getElementById('toastDot');
+      const txt = document.getElementById('toastText');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      dot.className = `w-2 h-2 rounded-full ${type === 'error' ? 'bg-coral' : type === 'success' ? 'bg-sage' : 'bg-ochre'}`;
+      box.classList.remove('opacity-0', 'translate-y-3');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.add('opacity-0', 'translate-y-3');
+        box.classList.remove('opacity-100', 'translate-y-0');
+      }, 2800);
+    }
+
+    /* =========================================================================
+       5. PRIVACY_CANVAS: LOCAL SCREENSHOT REDACTION (NEVER UPLOADED RAW)
+       ========================================================================= */
+    const PRIVACY_CANVAS = (() => {
+      const input = document.getElementById('screenshotInput');
+      const dropZone = document.getElementById('dropZone');
+      const thumbContainer = document.getElementById('thumbContainer');
+      const thumbList = document.getElementById('thumbList');
+      const thumbCount = document.getElementById('thumbCount');
+      const editorWrap = document.getElementById('privacyEditorWrapper');
+      const canvas = document.getElementById('privacyCanvas');
+      const ctx = canvas.getContext('2d');
+
+      const items = []; // { img, editedDataUrl }
+      let currentIdx = -1;
+      let isDrawing = false;
+
+      function loadFiles(fileList) {
+        const files = Array.from(fileList || []).filter(f => f.type.startsWith('image/'));
+        if (!files.length) return;
+        const remaining = 5 - items.length;
+        if (remaining <= 0) {
+          showToast(t().toasts.maxImgs, 'error');
+          return;
+        }
+        const slice = files.slice(0, remaining);
+        if (files.length > remaining) showToast(t().toasts.maxImgs, 'info');
+
+        slice.forEach(file => {
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            const img = new Image();
+            img.onload = () => {
+              // Normalize to max 1080px for smooth performance
+              const scale = Math.min(1, 1080 / Math.max(img.width, img.height));
+              const w = Math.round(img.width * scale);
+              const h = Math.round(img.height * scale);
+              const off = document.createElement('canvas');
+              off.width = w; off.height = h;
+              off.getContext('2d').drawImage(img, 0, 0, w, h);
+              const baseUrl = off.toDataURL('image/jpeg', 0.88);
+
+              const normImg = new Image();
+              normImg.onload = () => {
+                items.push({ origImg: normImg, editedUrl: baseUrl });
+                renderThumbs();
+                if (currentIdx === -1) selectIndex(0);
+                else selectIndex(items.length - 1);
+              };
+              normImg.src = baseUrl;
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function renderThumbs() {
+        thumbCount.textContent = `${items.length} / 5`;
+        thumbContainer.classList.toggle('hidden', items.length === 0);
+        editorWrap.classList.toggle('hidden', items.length === 0);
+
+        thumbList.innerHTML = items.map((item, idx) => `
+          <div class="relative shrink-0 group">
+            <button type="button" data-idx="${idx}" class="thumb-select w-16 h-20 rounded-xl overflow-hidden border-2 transition ${idx === currentIdx ? 'border-ink shadow-sm' : 'border-hairline opacity-75 hover:opacity-100'}">
+              <img src="${item.editedUrl}" alt="screenshot ${idx + 1}" class="w-full h-full object-cover" />
+            </button>
+            <button type="button" data-del="${idx}" class="thumb-del absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-ink text-paper text-[10px] flex items-center justify-center shadow">✕</button>
+          </div>
+        `).join('');
+
+        thumbList.querySelectorAll('.thumb-select').forEach(btn => {
+          btn.addEventListener('click', () => selectIndex(Number(btn.dataset.idx)));
+        });
+        thumbList.querySelectorAll('.thumb-del').forEach(btn => {
+          btn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const delIdx = Number(btn.dataset.del);
+            items.splice(delIdx, 1);
+            if (!items.length) { currentIdx = -1; renderThumbs(); }
+            else selectIndex(Math.min(delIdx, items.length - 1));
+          });
+        });
+      }
+
+      function selectIndex(idx) {
+        if (idx < 0 || idx >= items.length) return;
+        currentIdx = idx;
+        const img = new Image();
+        img.onload = () => {
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+          ctx.drawImage(img, 0, 0);
+        };
+        img.src = items[idx].editedUrl;
+        renderThumbs();
+      }
+
+      function commitCanvas() {
+        if (currentIdx < 0 || !items[currentIdx]) return;
+        items[currentIdx].editedUrl = canvas.toDataURL('image/jpeg', 0.88);
+        renderThumbs();
+      }
+
+      function getCanvasPoint(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: ((clientX - rect.left) / rect.width) * canvas.width,
+          y: ((clientY - rect.top) / rect.height) * canvas.height
+        };
+      }
+
+      function paintMaskAt(x, y) {
+        const radius = Math.max(20, Math.round(canvas.width * 0.045));
+        const grad = ctx.createRadialGradient(x, y, radius * 0.25, x, y, radius);
+        grad.addColorStop(0, 'rgba(235, 228, 218, 0.96)');
+        grad.addColorStop(0.75, 'rgba(235, 228, 218, 0.88)');
+        grad.addColorStop(1, 'rgba(235, 228, 218, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(x, y, radius, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function maskTopHeader() {
+        if (currentIdx < 0) return;
+        const h = Math.round(canvas.height * 0.13);
+        ctx.fillStyle = '#EFE9E0';
+        ctx.fillRect(0, 0, canvas.width, h);
+        ctx.strokeStyle = '#D8CFC2';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(0, h);
+        ctx.lineTo(canvas.width, h);
+        ctx.stroke();
+
+        ctx.fillStyle = '#7A7168';
+        ctx.font = `600 ${Math.max(14, Math.round(canvas.width * 0.032))}px "Inter", "Noto Sans TC", "Noto Sans JP", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(`✦  ${t().maskStamp}  ✦`, canvas.width / 2, h / 2);
+        commitCanvas();
+        showToast(t().toasts.maskedHeader, 'success');
+      }
+
+      function resetCurrentImage() {
+        if (currentIdx < 0 || !items[currentIdx]) return;
+        const orig = items[currentIdx].origImg;
+        canvas.width = orig.width;
+        canvas.height = orig.height;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(orig, 0, 0);
+        commitCanvas();
+        showToast(t().toasts.resetImg, 'info');
+      }
+
+      function getRedactedBase64List() {
+        return items.map(it => it.editedUrl.split(',')[1]);
+      }
+
+      function init() {
+        input.addEventListener('change', (e) => {
+          loadFiles(e.target.files);
+          input.value = '';
+        });
+
+        dropZone.addEventListener('dragover', (e) => {
+          e.preventDefault();
+          dropZone.classList.add('border-ink/50', 'bg-oat');
+        });
+        dropZone.addEventListener('dragleave', () => {
+          dropZone.classList.remove('border-ink/50', 'bg-oat');
+        });
+        dropZone.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dropZone.classList.remove('border-ink/50', 'bg-oat');
+          loadFiles(e.dataTransfer.files);
+        });
+
+        const startDraw = (e) => {
+          if (currentIdx < 0) return;
+          e.preventDefault();
+          isDrawing = true;
+          const pt = getCanvasPoint(e);
+          paintMaskAt(pt.x, pt.y);
+        };
+        const moveDraw = (e) => {
+          if (!isDrawing) return;
+          e.preventDefault();
+          const pt = getCanvasPoint(e);
+          paintMaskAt(pt.x, pt.y);
+        };
+        const endDraw = () => {
+          if (!isDrawing) return;
+          isDrawing = false;
+          commitCanvas();
+        };
+
+        canvas.addEventListener('mousedown', startDraw);
+        window.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        canvas.addEventListener('touchmove', moveDraw, { passive: false });
+        canvas.addEventListener('touchend', endDraw);
+
+        document.getElementById('btnMaskHeader').addEventListener('click', maskTopHeader);
+        document.getElementById('btnUndoMask').addEventListener('click', resetCurrentImage);
+      }
+
+      return { init, getRedactedBase64List };
+    })();
+
+    /* =========================================================================
+       6. GEMINI_SERVICE: SECURE NETLIFY PROXY + DIRECT FALLBACK ENGINE
+       ========================================================================= */
+    const GEMINI_SERVICE = (() => {
+      const PROXY_ENDPOINT = '/.netlify/functions/analyze';
+
+      function getClientId() {
+        let id = localStorage.getItem('kline_tarot_client_id');
+        if (!id) {
+          id = 'klt_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+          localStorage.setItem('kline_tarot_client_id', id);
+        }
+        return id;
+      }
+
+      function buildSystemPrompt(lang) {
+        const langRules = {
+          'zh-TW': {
+            outLang: 'Traditional Chinese (繁體中文)',
+            brushOff: '「哈哈」、「好喔」、「真的假的」、「改天有空再約」、「先去洗澡/忙一下」'
+          },
+          en: {
+            outLang: 'English',
+            brushOff: '"haha", "lol", "we should hang out sometime", "been super busy lately", single-emoji replies'
+          },
+          ja: {
+            outLang: 'Japanese (日本語)',
+            brushOff: '「なるほど」「また今度行こうね」「最近バタバタしてて」「お風呂入ってくる」やスタンプ単体'
+          }
+        };
+        const cfg = langRules[lang] || langRules['zh-TW'];
+
+        return `You are a sharp, objective, gender-neutral Emotional Risk Officer analyzing dating interactions through market volume-price mechanics.
+Output STRICT JSON ONLY (no markdown fences) in ${cfg.outLang}.
+Rules:
+1. Never flatter or sugarcoat. Base every score strictly on evidence in the chat screenshots or story.
+2. Polite Brush-Off Filter: Treat ${cfg.brushOff} as neutral-to-bearish polite filler, NOT genuine interest.
+3. Score Volume (my_volume_raw 0-100: user's effort, message walls, spend, chasing) independently from Price (favorability_raw 0-100: the other person's curiosity, initiative, concrete plans, reciprocal care).
+4. Detect rationalization bias (bias_penalty 0-20) if the user makes excuses for cold behavior.
+5. Slice the interaction chronologically into 5 to 7 intraday kline_segments (open, high, low, close, volume in 0-100; next open MUST equal previous close). Use high > close for graveyard doji (sweet talk then cold), low < min(open, close) for support bounce.
+6. Choose market_regime from: "BULL", "CONSOLIDATION", "DIVERGENCE", "BEAR".
+7. Pick the best matching card_id (integer 1 to 36) from the 4 regimes (1-9 BULL, 10-18 CONSOLIDATION, 19-27 DIVERGENCE, 28-36 BEAR) and write a crisp 35-60 word custom_note referencing concrete evidence.
+JSON Schema:
+{
+  "meta": { "relationship_stage": "string", "market_regime": "BULL|CONSOLIDATION|DIVERGENCE|BEAR" },
+  "scores": { "favorability_raw": 0, "my_volume_raw": 0, "excess_leverage_score": 0, "bias_penalty": 0 },
+  "detected_signals": ["string", "string", "string"],
+  "kline_segments": [{ "step": 1, "label": "string", "open": 50, "high": 60, "low": 45, "close": 52, "volume": 65, "pattern_tag": "string", "evidence": "string" }],
+  "tarot_card": { "card_id": 19, "custom_note": "string" }
+}`;
+      }
+
+      async function directFallback({ mode, base64Images, textInput, spend, income, apiKey }) {
+        const budgetNote = (spend > 0 || income > 0)
+          ? `\nOptional budget info: Date spend = ${spend}, Monthly income = ${income}.`
+          : '';
+        const parts = [{ text: `Mode: ${mode}\nUser input:\n${textInput || '(Screenshots attached)'}${budgetNote}` }];
+
+        if (base64Images && base64Images.length) {
+          base64Images.forEach(b64 => {
+            parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
+          });
+        }
+
+        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
+        const resp = await fetch(endpoint, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: buildSystemPrompt(APP_STATE.lang) }] },
+            contents: [{ role: 'user', parts }],
+            generationConfig: {
+              temperature: 0.4,
+              responseMimeType: 'application/json',
+              thinkingConfig: { thinkingBudget: 512 }
+            }
+          })
+        });
+
+        if (!resp.ok) {
+          const errText = await resp.text();
+          throw new Error(`API ${resp.status}: ${errText.slice(0, 120)}`);
+        }
+
+        const data = await resp.json();
+        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+        if (!rawText) throw new Error('Empty response from Gemini API');
+
+        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+        return JSON.parse(cleaned);
+      }
+
+      async function analyze({ mode, base64Images, textInput, spend, income }) {
+        const customKey = (localStorage.getItem('kline_tarot_api_key') || DEFAULT_API_KEY).trim();
+        const headers = {
+          'Content-Type': 'application/json',
+          'x-client-id': getClientId()
+        };
+        if (customKey) {
+          headers['x-custom-api-key'] = customKey;
+        }
+
+        const resp = await fetch(PROXY_ENDPOINT, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            mode,
+            base64Images,
+            textInput,
+            spend,
+            income,
+            lang: APP_STATE.lang
+          })
+        });
+
+        // 若在純本地預覽環境找不到 Netlify Function (404)，且用戶有自填 Key，則自動改走直連備援
+        if (resp.status === 404 && customKey) {
+          return directFallback({ mode, base64Images, textInput, spend, income, apiKey: customKey });
+        }
+
+        let payload = {};
+        try {
+          payload = await resp.json();
+        } catch {
+          throw new Error(t().toasts.needApiKey);
+        }
+
+        if (payload.quota) {
+          APP_STATE.quota = payload.quota;
+          updateQuotaBanner();
+        }
+
+        if (!resp.ok) {
+          throw new Error(payload.error || `Server Error (${resp.status})`);
+        }
+
+        return payload.result;
+      }
+
+      return { analyze };
+    })();
+
+    /* =========================================================================
+       7. SCORING_ENGINE: DETERMINISTIC FORMULA + CANDLE NORMALIZER + ROUTING
+       ========================================================================= */
+    const SCORING_ENGINE = (() => {
+      const clip = (v, min, max) => Math.max(min, Math.min(max, Math.round(Number(v) || 0)));
+
+      function compute(raw, spend = 0, income = 0) {
+        const sc = raw.scores || {};
+        const P = clip(sc.favorability_raw ?? 50, 0, 100);
+        const V = clip(sc.my_volume_raw ?? 50, 0, 100);
+        let V_excess = clip(sc.excess_leverage_score ?? 30, 0, 100);
+        const biasPenalty = clip(sc.bias_penalty ?? 0, 0, 20);
+
+        // Apply budget leverage boost if single date > 5% of monthly income
+        if (spend > 0 && income > 0) {
+          const ratio = (spend / income) * 100;
+          if (ratio >= 5) {
+            V_excess = clip(V_excess + Math.min(30, Math.round((ratio - 4) * 5)), 0, 100);
+          }
+        }
+
+        // Core Infatuation Risk Formula: D = clip(0.55*max(0, V-P) + 0.25*V_excess + 0.20*(bias*5), 0, 100)
+        const divergenceGap = Math.max(0, V - P);
+        const D = clip(0.55 * divergenceGap + 0.25 * V_excess + 0.20 * (biasPenalty * 5), 0, 100);
+
+        // Determine Market Regime
+        let regime = raw?.meta?.market_regime;
+        if (!['BULL', 'CONSOLIDATION', 'DIVERGENCE', 'BEAR'].includes(regime)) {
+          if (P >= 65 && D <= 35) regime = 'BULL';
+          else if (P <= 32 && D < 55) regime = 'BEAR';
+          else if (D >= 50 || V - P >= 22) regime = 'DIVERGENCE';
+          else regime = 'CONSOLIDATION';
+        }
+
+        // Normalize K-Line Segments
+        const segsRaw = Array.isArray(raw.kline_segments) && raw.kline_segments.length
+          ? raw.kline_segments
+          : [{ step: 1, label: 'T1', open: 50, high: 55, low: 45, close: P, volume: V, pattern_tag: '--', evidence: '--' }];
+
+        let prevClose = clip(segsRaw[0].open ?? 50, 5, 95);
+        let dramaticIdx = 0;
+        let maxDrama = -1;
+
+        const segments = segsRaw.map((s, i) => {
+          const open = i === 0 ? prevClose : prevClose;
+          const close = clip(s.close ?? open, 5, 95);
+          const high = clip(Math.max(open, close, Number(s.high) || Math.max(open, close)), 5, 98);
+          const low = clip(Math.min(open, close, Number(s.low) || Math.min(open, close)), 2, 95);
+          const volume = clip(s.volume ?? V, 10, 100);
+          prevClose = close;
+
+          const drama = Math.abs(close - open) + (high - low) * 0.6 + volume * 0.25;
+          if (drama > maxDrama) {
+            maxDrama = drama;
+            dramaticIdx = i;
+          }
+          return {
+            step: s.step || (i + 1),
+            label: s.label || `T${i + 1}`,
+            open, high, low, close, volume,
+            pattern_tag: s.pattern_tag || '--',
+            evidence: s.evidence || '--'
+          };
+        });
+
+        // Route Tarot Card from 36-Card Deck
+        const reqId = Number(raw?.tarot_card?.card_id);
+        let card = TAROT_DECK.find(c => c.id === reqId);
+        if (!card) {
+          const pool = TAROT_DECK.filter(c => c.q === regime);
+          card = pool[Math.floor(Math.random() * pool.length)] || TAROT_DECK[18];
+        }
+
+        return {
+          meta: {
+            relationship_stage: raw?.meta?.relationship_stage || '--',
+            market_regime: regime
+          },
+          metrics: { P, V, V_excess, biasPenalty, D },
+          detected_signals: Array.isArray(raw.detected_signals) ? raw.detected_signals.slice(0, 6) : [],
+          kline_segments: segments,
+          dramaticIdx,
+          tarot: {
+            card,
+            custom_note: raw?.tarot_card?.custom_note || card[APP_STATE.lang].comment
+          }
+        };
+      }
+
+      return { compute };
+    })();
+
+    /* =========================================================================
+       8. KLINE_CHART: RESPONSIVE EDITORIAL INTERACTIVE CANDLESTICK CANVAS
+       ========================================================================= */
+    const KLINE_CHART = (() => {
+      const container = document.getElementById('klineChartContainer');
+      const canvas = document.getElementById('klineCanvas');
+      const ctx = canvas.getContext('2d');
+      let hitRegions = [];
+
+      function resizeAndDraw() {
+        const res = APP_STATE.lastResult;
+        if (!res || !container.clientWidth) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const w = container.clientWidth;
+        const h = container.clientHeight;
+        canvas.width = Math.round(w * dpr);
+        canvas.height = Math.round(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        draw(w, h, res.kline_segments);
+      }
+
+      function draw(w, h, segs) {
+        ctx.clearRect(0, 0, w, h);
+        hitRegions = [];
+
+        const padL = 34, padR = 14, padT = 18, padB = 26;
+        const plotW = w - padL - padR;
+        const priceH = Math.round((h - padT - padB) * 0.66);
+        const gapH = 18;
+        const volTop = padT + priceH + gapH;
+        const volH = h - padB - volTop;
+
+        // Horizontal Price Grid Lines (25, 50, 75)
+        [25, 50, 75].forEach(level => {
+          const y = padT + priceH - (level / 100) * priceH;
+          ctx.beginPath();
+          ctx.strokeStyle = level === 50 ? '#D8CFC2' : '#EFEAE2';
+          ctx.setLineDash(level === 50 ? [4, 4] : []);
+          ctx.lineWidth = 1;
+          ctx.moveTo(padL, y);
+          ctx.lineTo(w - padR, y);
+          ctx.stroke();
+          ctx.setLineDash([]);
+
+          ctx.fillStyle = '#A69D92';
+          ctx.font = '10px "JetBrains Mono", monospace';
+          ctx.textAlign = 'right';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(level), padL - 8, y);
+        });
+
+        // Volume Sub-Chart Divider & Label
+        ctx.beginPath();
+        ctx.strokeStyle = '#EFEAE2';
+        ctx.moveTo(padL, volTop - 4);
+        ctx.lineTo(w - padR, volTop - 4);
+        ctx.stroke();
+
+        ctx.fillStyle = '#A69D92';
+        ctx.font = '9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(t().volAxisLabel, padL, volTop - 15);
+
+        const upCol = getUpColor();
+        const downCol = getDownColor();
+        const slotW = plotW / segs.length;
+        const bodyW = Math.max(12, Math.min(28, slotW * 0.44));
+
+        segs.forEach((s, idx) => {
+          const cx = padL + slotW * (idx + 0.5);
+          const isSelected = idx === APP_STATE.selectedCandleIdx;
+          const isUp = s.close >= s.open;
+          const col = isUp ? upCol : downCol;
+
+          hitRegions.push({ idx, x1: padL + slotW * idx, x2: padL + slotW * (idx + 1) });
+
+          // Soft Editorial Highlight Band for Selected Turn
+          if (isSelected) {
+            ctx.fillStyle = 'rgba(197, 148, 73, 0.09)';
+            ctx.beginPath();
+            ctx.roundRect(padL + slotW * idx + 3, padT - 6, slotW - 6, h - padT - padB + 8, 10);
+            ctx.fill();
+          }
+
+          // Price Wick
+          const yH = padT + priceH - (s.high / 100) * priceH;
+          const yL = padT + priceH - (s.low / 100) * priceH;
+          ctx.beginPath();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = isSelected ? 2.4 : 1.7;
+          ctx.moveTo(cx, yH);
+          ctx.lineTo(cx, yL);
+          ctx.stroke();
+
+          // Price Body
+          const yO = padT + priceH - (s.open / 100) * priceH;
+          const yC = padT + priceH - (s.close / 100) * priceH;
+          const topY = Math.min(yO, yC);
+          const rectH = Math.max(4, Math.abs(yC - yO));
+
+          ctx.fillStyle = col;
+          ctx.beginPath();
+          ctx.roundRect(cx - bodyW / 2, topY, bodyW, rectH, 3);
+          ctx.fill();
+
+          if (isSelected) {
+            ctx.strokeStyle = '#23201E';
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+
+          // Volume Bar
+          const barH = Math.max(5, (s.volume / 100) * volH);
+          const volW = bodyW * 0.72;
+          ctx.fillStyle = s.volume >= 80
+            ? (isSelected ? '#C59449' : 'rgba(197, 148, 73, 0.72)')
+            : (isSelected ? 'rgba(35, 32, 30, 0.55)' : 'rgba(122, 113, 104, 0.28)');
+          ctx.beginPath();
+          ctx.roundRect(cx - volW / 2, volTop + volH - barH, volW, barH, [3, 3, 0, 0]);
+          ctx.fill();
+
+          // Step Axis Label
+          ctx.fillStyle = isSelected ? '#23201E' : '#7A7168';
+          ctx.font = `${isSelected ? '700' : '500'} 10px "JetBrains Mono", monospace`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+          ctx.fillText(`T${s.step}`, cx, h - padB + 8);
+        });
+      }
+
+      function selectCandle(idx) {
+        const res = APP_STATE.lastResult;
+        if (!res || !res.kline_segments.length) return;
+        const safeIdx = Math.max(0, Math.min(res.kline_segments.length - 1, idx));
+        APP_STATE.selectedCandleIdx = safeIdx;
+        const s = res.kline_segments[safeIdx];
+
+        document.getElementById('inspStep').textContent = `T${s.step}`;
+        document.getElementById('inspLabel').textContent = s.label;
+        document.getElementById('inspPattern').textContent = s.pattern_tag;
+        document.getElementById('inspO').textContent = s.open;
+        document.getElementById('inspH').textContent = s.high;
+        document.getElementById('inspL').textContent = s.low;
+        document.getElementById('inspC').textContent = s.close;
+        document.getElementById('inspV').textContent = s.volume;
+        document.getElementById('inspEvidence').textContent = s.evidence;
+
+        resizeAndDraw();
+      }
+
+      function handlePointer(e) {
+        const rect = canvas.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const x = clientX - rect.left;
+        const hit = hitRegions.find(r => x >= r.x1 && x <= r.x2);
+        if (hit) selectCandle(hit.idx);
+      }
+
+      function init() {
+        canvas.addEventListener('click', handlePointer);
+        window.addEventListener('resize', resizeAndDraw);
+      }
+
+      return { init, selectCandle, resizeAndDraw };
+    })();
+
+    /* =========================================================================
+       9. TAROT_3D: 3D FLIP RITUAL, ARTWORK FALLBACK & 36-CARD DECK EXPLORER
+       ========================================================================= */
+    const TAROT_3D = (() => {
+      function buildEditorialSvg(card) {
+        const meta = QUADRANT_META[card.q] || QUADRANT_META.CONSOLIDATION;
+        const accent = meta.color;
+        if (card.q === 'BULL') {
+          return `<svg class="w-28 h-28" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="44" stroke="${accent}" stroke-opacity="0.28" stroke-dasharray="3 4"/>
+            <path d="M26 78L48 58L62 66L92 34" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <polyline points="78 34 92 34 92 48" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M60 16L62 22L68 24L62 26L60 32L58 26L52 24L58 22L60 16Z" fill="#C59449"/>
+          </svg>`;
+        }
+        if (card.q === 'CONSOLIDATION') {
+          return `<svg class="w-28 h-28" viewBox="0 0 120 120" fill="none">
+            <rect x="20" y="34" width="80" height="52" rx="12" stroke="${accent}" stroke-opacity="0.32" stroke-dasharray="4 4"/>
+            <path d="M26 60C36 46 46 74 58 60C70 46 80 74 94 60" stroke="${accent}" stroke-width="2.2" stroke-linecap="round"/>
+            <circle cx="60" cy="60" r="4" fill="#23201E"/>
+          </svg>`;
+        }
+        if (card.q === 'DIVERGENCE') {
+          return `<svg class="w-28 h-28" viewBox="0 0 120 120" fill="none">
+            <circle cx="60" cy="60" r="42" stroke="${accent}" stroke-opacity="0.3"/>
+            <path d="M26 76L94 42" stroke="#C59449" stroke-width="2.2" stroke-linecap="round" stroke-dasharray="4 4"/>
+            <path d="M26 46L94 78" stroke="#D96B5B" stroke-width="2.4" stroke-linecap="round"/>
+            <line x1="60" y1="24" x2="60" y2="96" stroke="#23201E" stroke-opacity="0.18"/>
+            <rect x="55" y="70" width="10" height="14" rx="2" fill="#23201E"/>
+          </svg>`;
+        }
+        return `<svg class="w-28 h-28" viewBox="0 0 120 120" fill="none">
+          <circle cx="60" cy="60" r="42" stroke="${accent}" stroke-opacity="0.3"/>
+          <path d="M26 42L52 60L68 52L94 80" stroke="${accent}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+          <line x1="22" y1="84" x2="98" y2="84" stroke="#D96B5B" stroke-width="1.6" stroke-dasharray="3 3"/>
+          <circle cx="94" cy="80" r="3.5" fill="${accent}"/>
+        </svg>`;
+      }
+
+      function renderCardArtwork(card) {
+        const box = document.getElementById('cardArtContainer');
+        const num = String(card.id).padStart(2, '0');
+        const imgUrl = `${CARD_IMAGE_BASE_PATH}card_${num}.webp`;
+        box.innerHTML = buildEditorialSvg(card);
+
+        // Attempt to load custom 2:3 art if user later supplies ./assets/cards/card_XX.webp
+        const probe = new Image();
+        probe.onload = () => {
+          box.innerHTML = `<img src="${imgUrl}" alt="${card[APP_STATE.lang].name}" class="w-full h-full object-cover" />`;
+        };
+        probe.src = imgUrl;
+      }
+
+      function updateCardText(tarotObj) {
+        if (!tarotObj || !tarotObj.card) return;
+        const card = tarotObj.card;
+        const loc = card[APP_STATE.lang];
+        const meta = QUADRANT_META[card.q];
+
+        document.getElementById('cardNumberBadge').textContent = `NO. ${String(card.id).padStart(2, '0')}`;
+        const qBadge = document.getElementById('cardQuadrantBadge');
+        qBadge.textContent = t().quadrants[card.q];
+        qBadge.className = `text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${meta.pill}`;
+
+        document.getElementById('cardNameTitle').textContent = loc.name;
+        document.getElementById('cardSignalLine').textContent = loc.signal;
+        document.getElementById('cardShortComment').textContent = `“${loc.comment}”`;
+
+        document.getElementById('dossierAction').textContent = loc.action;
+        document.getElementById('dossierCustomNote').textContent = tarotObj.custom_note || loc.comment;
+      }
+
+      function prepareCard(tarotObj) {
+        APP_STATE.isTarotFlipped = false;
+        const inner = document.getElementById('tarotCardInner');
+        inner.classList.remove('is-flipped', 'is-shaking');
+        document.getElementById('drawButtonWrap').classList.remove('hidden');
+        document.getElementById('tarotDossier').classList.add('hidden');
+        document.getElementById('tarotStatusTag').textContent = t().statusWaiting;
+
+        updateCardText(tarotObj);
+        renderCardArtwork(tarotObj.card);
+      }
+
+      function triggerFlip() {
+        if (APP_STATE.isTarotFlipped) return;
+        const inner = document.getElementById('tarotCardInner');
+        inner.classList.add('is-shaking');
+        document.getElementById('drawButtonWrap').classList.add('hidden');
+
+        setTimeout(() => {
+          inner.classList.remove('is-shaking');
+          inner.classList.add('is-flipped');
+          APP_STATE.isTarotFlipped = true;
+          document.getElementById('tarotStatusTag').textContent = t().statusRevealed;
+
+          setTimeout(() => {
+            const dossier = document.getElementById('tarotDossier');
+            dossier.classList.remove('hidden');
+            dossier.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+          }, 420);
+        }, 520);
+      }
+
+      function renderDeckModal(filter = 'ALL') {
+        APP_STATE.activeDeckFilter = filter;
+        const filtersEl = document.getElementById('deckFilters');
+        const gridEl = document.getElementById('deckGrid');
+        const dict = t();
+
+        const tabs = [
+          { key: 'ALL', label: dict.filterAll },
+          { key: 'BULL', label: dict.quadrants.BULL },
+          { key: 'CONSOLIDATION', label: dict.quadrants.CONSOLIDATION },
+          { key: 'DIVERGENCE', label: dict.quadrants.DIVERGENCE },
+          { key: 'BEAR', label: dict.quadrants.BEAR }
+        ];
+
+        filtersEl.innerHTML = tabs.map(tb => `
+          <button type="button" data-filter="${tb.key}" class="deck-filter-btn whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-medium transition ${tb.key === filter ? 'bg-ink text-paper' : 'bg-oat text-taupe hover:text-ink border border-hairline'}">
+            ${tb.label}
+          </button>
+        `).join('');
+
+        filtersEl.querySelectorAll('.deck-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => renderDeckModal(btn.dataset.filter));
+        });
+
+        const list = filter === 'ALL' ? TAROT_DECK : TAROT_DECK.filter(c => c.q === filter);
+        gridEl.innerHTML = list.map(c => {
+          const loc = c[APP_STATE.lang];
+          const meta = QUADRANT_META[c.q];
+          return `
+            <div class="rounded-2xl bg-paper border border-hairline p-4 space-y-2 shadow-sm">
+              <div class="flex items-center justify-between gap-2">
+                <span class="font-mono text-[11px] text-taupe font-semibold">NO. ${String(c.id).padStart(2, '0')}</span>
+                <span class="text-[10px] font-semibold px-2.5 py-0.5 rounded-full ${meta.pill}">${dict.quadrants[c.q]}</span>
+              </div>
+              <h4 class="card-title font-serif text-lg font-bold text-ink">${loc.name}</h4>
+              <p class="pretty-text text-[11px] text-taupe leading-snug">${loc.signal}</p>
+              <p class="pretty-text text-xs text-ink font-medium italic">“${loc.comment}”</p>
+              <p class="pretty-text text-xs text-ink/85 pt-2 border-t border-hairline leading-relaxed">${loc.action}</p>
+            </div>
+          `;
+        }).join('');
+      }
+
+      function init() {
+        document.getElementById('btnFlipTarot').addEventListener('click', triggerFlip);
+        const modal = document.getElementById('deckModal');
+        document.getElementById('btnOpenDeck').addEventListener('click', () => {
+          renderDeckModal(APP_STATE.activeDeckFilter);
+          modal.classList.remove('hidden');
+        });
+        document.getElementById('btnCloseDeck').addEventListener('click', () => modal.classList.add('hidden'));
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+      }
+
+      return { init, prepareCard, updateCardText, renderDeckModal };
+    })();
+
+    /* =========================================================================
+       10. 9:16 EDITORIAL POSTER EXPORTER (Warm Off-White Magazine PNG)
+       ========================================================================= */
+    const POSTER_EXPORTER = (() => {
+      const canvas = document.getElementById('posterCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function rRect(x, y, w, h, r) {
+        ctx.beginPath();
+        ctx.moveTo(x + r, y); ctx.lineTo(x + w - r, y);
+        ctx.quadraticCurveTo(x + w, y, x + w, y + r); ctx.lineTo(x + w, y + h - r);
+        ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h); ctx.lineTo(x + r, y + h);
+        ctx.quadraticCurveTo(x, y + h, x, y + h - r); ctx.lineTo(x, y + r);
+        ctx.quadraticCurveTo(x, y, x + r, y); ctx.closePath();
+      }
+
+      function wrapText(text, x, y, maxW, lh, maxLines = 3, align = 'left') {
+        ctx.textAlign = align;
+        // Word-aware wrapping for English, character-level wrapping for CJK
+        const isSpaceDelimited = APP_STATE.lang === 'en';
+        const tokens = isSpaceDelimited ? text.split(' ') : Array.from(text);
+        let line = '';
+        let cy = y;
+        let count = 0;
+
+        for (let i = 0; i < tokens.length; i++) {
+          const sep = isSpaceDelimited && line.length > 0 ? ' ' : '';
+          const test = line + sep + tokens[i];
+          if (ctx.measureText(test).width > maxW && line.length > 0) {
+            count++;
+            if (count === maxLines) {
+              ctx.fillText((isSpaceDelimited ? line : line.slice(0, -1)) + '…', x, cy);
+              return cy + lh;
+            }
+            ctx.fillText(line, x, cy);
+            line = tokens[i];
+            cy += lh;
+          } else {
+            line = test;
+          }
+        }
+        if (line) { ctx.fillText(line, x, cy); cy += lh; }
+        return cy;
+      }
+
+      function drawMinimalQr(x, y, size) {
+        rRect(x, y, size, size, 16);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.strokeStyle = '#E6DFD5'; ctx.lineWidth = 2; ctx.stroke();
+        const pad = 14, cells = 9, cell = (size - pad * 2) / cells;
+        const pat = ['111010111','101001101','111010111','000110000','101101011','010011100','111010101','101001010','111011101'];
+        ctx.fillStyle = '#23201E';
+        for (let r = 0; r < cells; r++) {
+          for (let c = 0; c < cells; c++) {
+            if (pat[r][c] === '1') ctx.fillRect(x + pad + c * cell + 1, y + pad + r * cell + 1, cell - 2, cell - 2);
+          }
+        }
+      }
+
+      function generate() {
+        const res = APP_STATE.lastResult;
+        if (!res) return;
+        const W = 1080, H = 1920;
+        const loc = res.tarot.card[APP_STATE.lang];
+        const meta = QUADRANT_META[res.tarot.card.q];
+        const upCol = getUpColor(), downCol = getDownColor();
+
+        // Warm Oat Paper Background
+        ctx.fillStyle = '#F7F4EF';
+        ctx.fillRect(0, 0, W, H);
+
+        // Outer Fine Editorial Frame
+        rRect(40, 40, W - 80, H - 80, 40);
+        ctx.fillStyle = '#FCFBF9'; ctx.fill();
+        ctx.strokeStyle = '#E6DFD5'; ctx.lineWidth = 3; ctx.stroke();
+
+        // Masthead
+        const now = new Date();
+        const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
+        ctx.fillStyle = '#7A7168';
+        ctx.font = '600 22px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left'; ctx.fillText('K-LINE TAROT JOURNAL • VOL. 01', 88, 118);
+        ctx.textAlign = 'right'; ctx.fillText(dateStr, W - 88, 118);
+
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#23201E';
+        ctx.font = '700 54px "Playfair Display", "Noto Serif TC", "Noto Serif JP", serif';
+        ctx.fillText(t().posterTitle, 88, 192);
+
+        // Regime Pill
+        rRect(W - 318, 144, 230, 54, 27);
+        ctx.fillStyle = '#F7F4EF'; ctx.fill();
+        ctx.strokeStyle = meta.color; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = meta.color;
+        ctx.font = '600 24px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(t().riskLabels[res.meta.market_regime], W - 203, 180);
+
+        // Dual Metric Cards
+        const cy = 242, cw = 436, ch = 186;
+        rRect(88, cy, cw, ch, 26);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.strokeStyle = '#E6DFD5'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.textAlign = 'left'; ctx.fillStyle = '#7A7168';
+        ctx.font = '600 22px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
+        ctx.fillText(t().labelP, 118, cy + 52);
+        ctx.fillStyle = '#23201E'; ctx.font = '700 78px "JetBrains Mono", monospace';
+        ctx.fillText(String(res.metrics.P), 118, cy + 144);
+        ctx.fillStyle = '#A69D92'; ctx.font = '24px "JetBrains Mono", monospace';
+        ctx.fillText('/ 100', 228, cy + 140);
+
+        rRect(W - 88 - cw, cy, cw, ch, 26);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.strokeStyle = '#E6DFD5'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#7A7168';
+        ctx.font = '600 22px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
+        ctx.fillText(t().labelD, W - 88 - cw + 30, cy + 52);
+        ctx.fillStyle = res.metrics.D >= 55 ? '#D96B5B' : '#23201E';
+        ctx.font = '700 78px "JetBrains Mono", monospace';
+        ctx.fillText(String(res.metrics.D), W - 88 - cw + 30, cy + 144);
+        ctx.fillStyle = '#A69D92'; ctx.font = '24px "JetBrains Mono", monospace';
+        ctx.fillText('/ 100', W - 88 - cw + 140, cy + 140);
+
+        // Mini K-Line Block
+        const cx = 88, chartY = 464, chartW = W - 176, chartH = 368;
+        rRect(cx, chartY, chartW, chartH, 26);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.strokeStyle = '#E6DFD5'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.fillStyle = '#7A7168'; ctx.font = '600 21px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
+        ctx.textAlign = 'left'; ctx.fillText(t().posterChartCaption, cx + 28, chartY + 42);
+
+        const segs = res.kline_segments;
+        const ix = cx + 48, iy = chartY + 68, iw = chartW - 96, pH = 182, vTop = iy + pH + 18, vH = 62;
+        [25, 50, 75].forEach(lv => {
+          const gy = iy + pH - (lv / 100) * pH;
+          ctx.beginPath(); ctx.strokeStyle = lv === 50 ? '#D8CFC2' : '#F0EAE1';
+          ctx.moveTo(ix, gy); ctx.lineTo(ix + iw, gy); ctx.stroke();
+        });
+
+        const sw = iw / segs.length, bw = Math.min(44, sw * 0.42);
+        segs.forEach((s, idx) => {
+          const mid = ix + sw * (idx + 0.5);
+          const col = s.close >= s.open ? upCol : downCol;
+          ctx.beginPath(); ctx.strokeStyle = col; ctx.lineWidth = 3.5;
+          ctx.moveTo(mid, iy + pH - (s.high / 100) * pH);
+          ctx.lineTo(mid, iy + pH - (s.low / 100) * pH); ctx.stroke();
+
+          const yO = iy + pH - (s.open / 100) * pH, yC = iy + pH - (s.close / 100) * pH;
+          ctx.fillStyle = col;
+          ctx.fillRect(mid - bw / 2, Math.min(yO, yC), bw, Math.max(6, Math.abs(yC - yO)));
+
+          const vh = Math.max(8, (s.volume / 100) * vH);
+          ctx.fillStyle = s.volume >= 80 ? '#C59449' : 'rgba(122,113,104,0.35)';
+          ctx.fillRect(mid - bw * 0.4, vTop + vH - vh, bw * 0.8, vh);
+
+          ctx.fillStyle = '#7A7168'; ctx.font = '18px "JetBrains Mono", monospace';
+          ctx.textAlign = 'center'; ctx.fillText(`T${s.step}`, mid, vTop + vH + 26);
+        });
+
+        // Drawn Tarot Card Editorial Block
+        const tx = 88, ty = 870, tw = W - 176, th = 744;
+        rRect(tx, ty, tw, th, 32);
+        ctx.fillStyle = '#F7F4EF'; ctx.fill();
+        ctx.strokeStyle = '#D8CFC2'; ctx.lineWidth = 2.5; ctx.stroke();
+
+        ctx.fillStyle = '#7A7168'; ctx.font = '600 24px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(`NO. ${String(res.tarot.card.id).padStart(2, '0')}  •  ${t().quadrants[res.tarot.card.q]}`, W / 2, ty + 70);
+
+        ctx.fillStyle = '#23201E';
+        ctx.font = '700 60px "Playfair Display", "Noto Serif TC", "Noto Serif JP", serif';
+        ctx.fillText(loc.name, W / 2, ty + 150);
+
+        ctx.fillStyle = meta.color;
+        ctx.font = '600 28px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
+        let ny = wrapText(`“${loc.comment}”`, W / 2, ty + 224, tw - 120, 42, 2, 'center');
+
+        // Action Box
+        const ay = ny + 26;
+        rRect(tx + 46, ay, tw - 92, 184, 22);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.strokeStyle = '#E6DFD5'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = '#5B8C76'; ctx.font = '700 21px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left'; ctx.fillText(t().dossierActionLabel, tx + 76, ay + 44);
+        ctx.fillStyle = '#23201E'; ctx.font = '25px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
+        wrapText(loc.action, tx + 76, ay + 90, tw - 152, 38, 2, 'left');
+
+        // Analyst Note Box
+        const nty = ay + 204;
+        rRect(tx + 46, nty, tw - 92, 194, 22);
+        ctx.fillStyle = '#FFFFFF'; ctx.fill();
+        ctx.strokeStyle = '#E6DFD5'; ctx.lineWidth = 1.8; ctx.stroke();
+        ctx.fillStyle = '#C59449'; ctx.font = '700 21px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left'; ctx.fillText(t().dossierNoteLabel, tx + 76, nty + 44);
+        ctx.fillStyle = '#23201E'; ctx.font = '24px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
+        wrapText(res.tarot.custom_note || loc.comment, tx + 76, nty + 90, tw - 152, 37, 3, 'left');
+
+        // Footer
+        const fy = 1666;
+        ctx.textAlign = 'left'; ctx.fillStyle = '#23201E';
+        ctx.font = '700 30px "Playfair Display", "Noto Serif TC", "Noto Serif JP", serif';
+        ctx.fillText(t().brandTitle, 88, fy + 50);
+        ctx.fillStyle = '#7A7168'; ctx.font = '22px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
+        ctx.fillText(t().posterFooterSub, 88, fy + 92);
+        ctx.fillStyle = '#A69D92'; ctx.font = '18px "JetBrains Mono", monospace';
+        ctx.fillText('PRIVACY SAFE • NO CHAT SCREENSHOTS EXPORTED', 88, fy + 132);
+        drawMinimalQr(W - 88 - 140, fy + 8, 140);
+
+        const url = canvas.toDataURL('image/png');
+        document.getElementById('posterPreviewImg').src = url;
+        const dl = document.getElementById('btnDownloadPoster');
+        dl.href = url;
+        dl.download = `KLineTarot_${String(res.tarot.card.id).padStart(2, '0')}.png`;
+        document.getElementById('posterModal').classList.remove('hidden');
+      }
+
+      function copySummary() {
+        const res = APP_STATE.lastResult;
+        if (!res) return;
+        const loc = res.tarot.card[APP_STATE.lang];
+        const txt = `${t().brandTitle} | ${t().riskLabels[res.meta.market_regime]}\nP: ${res.metrics.P}/100 | D: ${res.metrics.D}/100\nCard #${String(res.tarot.card.id).padStart(2, '0')}: ${loc.name}\n“${loc.comment}”\n${loc.action}`;
+        const ta = document.createElement('textarea');
+        ta.value = txt; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); showToast(t().toasts.copied, 'success'); } catch {}
+        document.body.removeChild(ta);
+      }
+
+      function init() {
+        const modal = document.getElementById('posterModal');
+        document.getElementById('btnGeneratePoster').addEventListener('click', generate);
+        document.getElementById('btnClosePoster').addEventListener('click', () => modal.classList.add('hidden'));
+        modal.addEventListener('click', (e) => { if (e.target === modal) modal.classList.add('hidden'); });
+        document.getElementById('btnCopySummary').addEventListener('click', copySummary);
+      }
+
+      return { init };
+    })();
+
+    /* =========================================================================
+       11. UI CONTROLLER & REAL-TIME LANGUAGE / COLOR SYNC
+       ========================================================================= */
+    function updateConventionPill() {
+      document.getElementById('convDotUp').className = `w-2 h-2 rounded-full shrink-0 ${APP_STATE.asianColors ? 'bg-coral' : 'bg-sage'}`;
+      document.getElementById('convLabelText').textContent = APP_STATE.asianColors ? t().convAsian : t().convWestern;
+    }
+
+    function updateQuotaBanner() {
+      const txtEl = document.getElementById('quotaStatusText');
+      const dotEl = document.getElementById('quotaDot');
+      if (!txtEl || !dotEl) return;
+
+      const customKey = (localStorage.getItem('kline_tarot_api_key') || '').trim();
+      if (customKey) {
+        txtEl.textContent = t().quotaUnlimited;
+        dotEl.className = 'w-1.5 h-1.5 rounded-full bg-ochre';
+        return;
+      }
+      if (APP_STATE.quota && typeof APP_STATE.quota.remaining === 'number') {
+        txtEl.textContent = t().quotaRemaining(APP_STATE.quota.remaining, APP_STATE.quota.limit);
+        dotEl.className = `w-1.5 h-1.5 rounded-full ${APP_STATE.quota.remaining > 0 ? 'bg-sage' : 'bg-coral'}`;
+      } else {
+        txtEl.textContent = t().quotaDefault;
+        dotEl.className = 'w-1.5 h-1.5 rounded-full bg-sage';
+      }
+    }
+
+    function applyLanguage(lang, autoColor = true) {
+      APP_STATE.lang = lang;
+      document.documentElement.lang = lang === 'zh-TW' ? 'zh-Hant' : lang;
+      if (autoColor) {
+        APP_STATE.asianColors = (lang === 'zh-TW' || lang === 'ja');
+      }
+
+      // Update switcher active pill
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        const active = btn.dataset.lang === lang;
+        btn.className = `lang-btn whitespace-nowrap px-2 py-1 rounded-full text-[11px] transition ${active ? 'bg-ink text-paper font-bold' : 'text-taupe hover:text-ink font-medium'}`;
+      });
+
+      const dict = t();
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('brandTitle', dict.brandTitle);
+      setTxt('navDeckLabel', dict.navDeckLabel);
+      setTxt('heroEyebrow', dict.heroEyebrow);
+      const heroEl = document.getElementById('heroHeadline');
+      if (heroEl && Array.isArray(dict.heroHeadline)) {
+        heroEl.innerHTML = dict.heroHeadline.map(line => `<span class="block">${line}</span>`).join('');
+      }
+      setTxt('heroSubtitle', dict.heroSubtitle);
+      setTxt('step1Title', dict.step1Title);
+      setTxt('privacyPillText', dict.privacyPillText);
+      setTxt('tabScreenshotText', dict.tabScreenshotText);
+      setTxt('tabTextLabel', dict.tabTextLabel);
+      setTxt('dropTitle', dict.dropTitle);
+      setTxt('dropSub', dict.dropSub);
+      setTxt('thumbHint', dict.thumbHint);
+      setTxt('brushHint', dict.brushHint);
+      setTxt('btnMaskHeader', dict.btnMaskHeader);
+      setTxt('btnUndoMask', dict.btnUndoMask);
+      setTxt('canvasReassure', dict.canvasReassure);
+      setTxt('contextLabel', dict.contextLabel);
+      document.getElementById('screenshotContext').placeholder = dict.contextPlaceholder;
+      setTxt('storyLabel', dict.storyLabel);
+      document.getElementById('storyTextarea').placeholder = dict.storyPlaceholder;
+      setTxt('budgetAccordionTitle', dict.budgetAccordionTitle);
+      setTxt('spendLabel', dict.spendLabel);
+      setTxt('incomeLabel', dict.incomeLabel);
+      setTxt('btnAnalyzeText', dict.btnAnalyzeText);
+      setTxt('demoSectionTitle', dict.demoSectionTitle);
+      ['A', 'B', 'C'].forEach(k => {
+        setTxt(`demo${k}Tag`, dict.demos[k].tag);
+        setTxt(`demo${k}Title`, dict.demos[k].title);
+        setTxt(`demo${k}Desc`, dict.demos[k].desc);
+      });
+      setTxt('loadingTitle', dict.loadingTitle);
+      setTxt('step2Title', dict.step2Title);
+      setTxt('labelP', dict.labelP);
+      setTxt('labelD', dict.labelD);
+      setTxt('balanceTitle', dict.balanceTitle);
+      setTxt('volLabelShort', dict.volLabelShort);
+      setTxt('biasLabelShort', dict.biasLabelShort);
+      setTxt('signalsHeading', dict.signalsHeading);
+      setTxt('chartHeading', dict.chartHeading);
+      setTxt('chartSubhint', dict.chartSubhint);
+      setTxt('inspEvidencePrefix', dict.inspEvidencePrefix);
+      setTxt('step3Title', dict.step3Title);
+      setTxt('step3Sub', dict.step3Sub);
+      setTxt('btnFlipTarot', dict.btnFlipTarot);
+      setTxt('dossierActionLabel', dict.dossierActionLabel);
+      setTxt('dossierNoteLabel', dict.dossierNoteLabel);
+      setTxt('btnPosterText', dict.btnPosterText);
+      setTxt('btnResetFlow', dict.btnResetFlow);
+      setTxt('posterPrivacyNote', dict.posterPrivacyNote);
+      setTxt('deckModalTitle', dict.deckModalTitle);
+      setTxt('deckModalSub', dict.deckModalSub);
+      setTxt('posterModalTitle', dict.posterModalTitle);
+      setTxt('btnDownloadPoster', dict.btnDownloadPoster);
+      setTxt('btnCopySummary', dict.btnCopySummary);
+      setTxt('apiModalTitle', dict.apiModalTitle);
+      setTxt('apiModalDesc', dict.apiModalDesc);
+      setTxt('apiInputLabel', dict.apiInputLabel);
+      setTxt('btnClearApiKey', dict.btnClearApiKey);
+      setTxt('btnSaveApiKey', dict.btnSaveApiKey);
+
+      updateConventionPill();
+      updateLeverageHint();
+      updateQuotaBanner();
+
+      // Live re-render active dashboard/demo/tarot/deck if visible
+      if (APP_STATE.activeDemoKey && APP_STATE.lastResult) {
+        const preset = DEMO_PRESETS[APP_STATE.activeDemoKey];
+        const recomputed = SCORING_ENGINE.compute(preset[lang], preset.spend, preset.income);
+        renderDashboard(recomputed, false);
+      } else if (APP_STATE.lastResult) {
+        renderDashboard(APP_STATE.lastResult, false);
+      }
+      if (!document.getElementById('deckModal').classList.contains('hidden')) {
+        TAROT_3D.renderDeckModal(APP_STATE.activeDeckFilter);
+      }
+    }
+
+    function updateLeverageHint() {
+      const spend = Number(document.getElementById('inputSpend').value) || 0;
+      const income = Number(document.getElementById('inputIncome').value) || 0;
+      const el = document.getElementById('leverageHint');
+      if (spend > 0 && income > 0) {
+        const pct = ((spend / income) * 100).toFixed(1);
+        el.textContent = Number(pct) >= 5 ? t().leverageHigh(pct) : t().leverageSafe(pct);
+        el.className = `sm:col-span-2 text-[11px] font-mono ${Number(pct) >= 5 ? 'text-coral' : 'text-sage'}`;
+      } else {
+        el.textContent = t().leverageDefault;
+        el.className = 'sm:col-span-2 text-[11px] font-mono text-taupe';
+      }
+    }
+
+    function renderDashboard(result, resetFlip = true) {
+      APP_STATE.lastResult = result;
+      document.getElementById('loadingSection').classList.add('hidden');
+      const step2 = document.getElementById('step2Section');
+      step2.classList.remove('hidden');
+
+      const dict = t();
+      const { P, V, V_excess, biasPenalty, D } = result.metrics;
+      const regime = result.meta.market_regime;
+      const meta = QUADRANT_META[regime] || QUADRANT_META.CONSOLIDATION;
+
+      document.getElementById('metaSubtitle').textContent = dict.metaLine(result.meta.relationship_stage, dict.quadrants[regime]);
+      const badge = document.getElementById('regimeBadge');
+      badge.textContent = dict.riskLabels[regime];
+      badge.className = `px-3 py-1 rounded-full text-xs font-semibold border border-transparent ${meta.pill}`;
+
+      // Dual Metric Bars
+      document.getElementById('scoreP').textContent = P;
+      document.getElementById('barP').style.width = `${P}%`;
+      document.getElementById('barP').style.backgroundColor = P >= 60 ? getUpColor() : P <= 35 ? getDownColor() : '#7B6274';
+      document.getElementById('descP').textContent = P >= 65 ? dict.descPHigh : P >= 40 ? dict.descPMid : dict.descPLow;
+
+      document.getElementById('scoreD').textContent = D;
+      document.getElementById('barD').style.width = `${D}%`;
+      document.getElementById('barD').style.backgroundColor = D >= 55 ? '#D96B5B' : D >= 30 ? '#C59449' : '#5B8C76';
+      document.getElementById('descD').textContent = D >= 55 ? dict.descDHigh : D >= 30 ? dict.descDMid : dict.descDLow;
+
+      document.getElementById('balanceSummary').textContent = `V: ${V}  /  P: ${P}`;
+      document.getElementById('valV').textContent = `${V}/100`;
+      document.getElementById('barV').style.width = `${V}%`;
+      document.getElementById('valBias').textContent = `${V_excess} / +${biasPenalty}`;
+      document.getElementById('barBias').style.width = `${Math.min(100, Math.round((V_excess + biasPenalty * 2) / 1.4))}%`;
+
+      document.getElementById('signalPills').innerHTML = result.detected_signals.map(s =>
+        `<span class="px-3 py-1 rounded-full bg-oat border border-hairline text-ink text-[11px] font-medium">${s}</span>`
+      ).join('');
+
+      setTimeout(() => {
+        KLINE_CHART.selectCandle(resetFlip ? result.dramaticIdx : APP_STATE.selectedCandleIdx);
+      }, 40);
+
+      if (resetFlip) {
+        TAROT_3D.prepareCard(result.tarot);
+        step2.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        TAROT_3D.updateCardText(result.tarot);
+        document.getElementById('tarotStatusTag').textContent = APP_STATE.isTarotFlipped ? dict.statusRevealed : dict.statusWaiting;
+      }
+    }
+
+    async function runWithLoading(task) {
+      const loading = document.getElementById('loadingSection');
+      const bar = document.getElementById('loadingBar');
+      const stepTxt = document.getElementById('loadingStepText');
+      document.getElementById('step2Section').classList.add('hidden');
+      loading.classList.remove('hidden');
+      loading.scrollIntoView({ behavior: 'smooth', block: 'center' });
+
+      const steps = t().loadingSteps;
+      let idx = 0;
+      bar.style.width = '18%';
+      stepTxt.textContent = steps[0];
+      const timer = setInterval(() => {
+        idx++;
+        if (idx < steps.length) {
+          bar.style.width = `${[24, 62, 88][idx]}%`;
+          stepTxt.textContent = steps[idx];
+        }
+      }, 550);
+
+      try {
+        const res = await task();
+        clearInterval(timer);
+        bar.style.width = '100%';
+        await new Promise(r => setTimeout(r, 200));
+        return res;
+      } catch (err) {
+        clearInterval(timer);
+        loading.classList.add('hidden');
+        throw err;
+      }
+    }
+
+    function initApp() {
+      PRIVACY_CANVAS.init();
+      KLINE_CHART.init();
+      TAROT_3D.init();
+      POSTER_EXPORTER.init();
+
+      // Language Switcher
+      document.querySelectorAll('.lang-btn').forEach(btn => {
+        btn.addEventListener('click', () => applyLanguage(btn.dataset.lang, true));
+      });
+
+      // Manual Candlestick Color Convention Toggle
+      document.getElementById('btnToggleConvention').addEventListener('click', () => {
+        APP_STATE.asianColors = !APP_STATE.asianColors;
+        updateConventionPill();
+        if (APP_STATE.lastResult) renderDashboard(APP_STATE.lastResult, false);
+      });
+
+      // Tabs
+      const tabShot = document.getElementById('tabScreenshot');
+      const tabTxt = document.getElementById('tabText');
+      const pShot = document.getElementById('panelScreenshot');
+      const pTxt = document.getElementById('panelText');
+      const setTab = (tab) => {
+        APP_STATE.activeTab = tab;
+        const activeCls = 'whitespace-nowrap py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-sm font-semibold transition flex items-center justify-center gap-1.5 bg-paper text-ink shadow-sm border border-hairline';
+        const idleCls = 'whitespace-nowrap py-2.5 px-2 sm:px-3 rounded-xl text-[11px] sm:text-sm font-medium transition flex items-center justify-center gap-1.5 text-taupe hover:text-ink';
+        tabShot.className = tab === 'screenshot' ? activeCls : idleCls;
+        tabTxt.className = tab === 'text' ? activeCls : idleCls;
+        pShot.classList.toggle('hidden', tab !== 'screenshot');
+        pTxt.classList.toggle('hidden', tab !== 'text');
+      };
+      tabShot.addEventListener('click', () => setTab('screenshot'));
+      tabTxt.addEventListener('click', () => setTab('text'));
+
+      // Budget Accordion
+      document.getElementById('btnToggleBudget').addEventListener('click', () => {
+        document.getElementById('budgetFields').classList.toggle('hidden');
+        document.getElementById('budgetChevron').classList.toggle('rotate-180');
+      });
+      document.getElementById('inputSpend').addEventListener('input', updateLeverageHint);
+      document.getElementById('inputIncome').addEventListener('input', updateLeverageHint);
+
+      // Analyze Button
+      document.getElementById('btnAnalyze').addEventListener('click', async () => {
+        const spend = Number(document.getElementById('inputSpend').value) || 0;
+        const income = Number(document.getElementById('inputIncome').value) || 0;
+        const imgs = APP_STATE.activeTab === 'screenshot' ? PRIVACY_CANVAS.getRedactedBase64List() : [];
+        const txt = APP_STATE.activeTab === 'screenshot'
+          ? document.getElementById('screenshotContext').value.trim()
+          : document.getElementById('storyTextarea').value.trim();
+
+        if (APP_STATE.activeTab === 'screenshot' && !imgs.length) { showToast(t().toasts.needImg, 'error'); return; }
+        if (APP_STATE.activeTab === 'text' && txt.length < 10) { showToast(t().toasts.needText, 'error'); return; }
+
+        try {
+          APP_STATE.activeDemoKey = null;
+          const raw = await runWithLoading(() => GEMINI_SERVICE.analyze({ mode: APP_STATE.activeTab, base64Images: imgs, textInput: txt, spend, income }));
+          renderDashboard(SCORING_ENGINE.compute(raw, spend, income), true);
+          showToast(t().toasts.done, 'success');
+        } catch (err) {
+          showToast(err.message || 'API error', 'error');
+        }
+      });
+
+      // Demo Presets
+      document.querySelectorAll('.demo-btn').forEach(btn => {
+        btn.addEventListener('click', async () => {
+          const key = btn.dataset.demo;
+          const preset = DEMO_PRESETS[key];
+          APP_STATE.activeDemoKey = key;
+          document.getElementById('inputSpend').value = preset.spend;
+          document.getElementById('inputIncome').value = preset.income;
+          updateLeverageHint();
+
+          const raw = await runWithLoading(async () => {
+            await new Promise(r => setTimeout(r, 1200));
+            return preset[APP_STATE.lang];
+          });
+          renderDashboard(SCORING_ENGINE.compute(raw, preset.spend, preset.income), true);
+          showToast(t().toasts.done, 'success');
+        });
+      });
+
+      // Reset Flow
+      document.getElementById('btnResetFlow').addEventListener('click', () => {
+        document.getElementById('step2Section').classList.add('hidden');
+        document.getElementById('step1Section').scrollIntoView({ behavior: 'smooth' });
+      });
+
+      // API Config Modal
+      const apiModal = document.getElementById('apiConfigModal');
+      const apiInput = document.getElementById('customApiKeyInput');
+      document.getElementById('btnOpenApiConfig').addEventListener('click', () => {
+        apiInput.value = localStorage.getItem('kline_tarot_api_key') || '';
+        apiModal.classList.remove('hidden');
+      });
+      document.getElementById('btnCloseApiConfig').addEventListener('click', () => apiModal.classList.add('hidden'));
+      apiModal.addEventListener('click', (e) => { if (e.target === apiModal) apiModal.classList.add('hidden'); });
+      document.getElementById('btnSaveApiKey').addEventListener('click', () => {
+        localStorage.setItem('kline_tarot_api_key', apiInput.value.trim());
+        apiModal.classList.add('hidden');
+        updateQuotaBanner();
+        showToast(t().toasts.savedApi, 'success');
+      });
+      document.getElementById('btnClearApiKey').addEventListener('click', () => {
+        localStorage.removeItem('kline_tarot_api_key');
+        apiInput.value = '';
+        updateQuotaBanner();
+        showToast(t().toasts.clearedApi);
+      });
+
+      // Initialize default locale (zh-TW)
+      applyLanguage('zh-TW', true);
+    }
+
+    window.addEventListener('DOMContentLoaded', initApp);
+  </script>
+</body>
+</html>
