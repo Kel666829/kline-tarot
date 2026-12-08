@@ -139,7 +139,7 @@
       font-family: "Noto Sans JP", "Inter", sans-serif;
     }
 
-    /* Japanese Natural Phrase Breaking (prevents mid-Katakana breaks & dangling punctuation) */
+    /* Japanese Natural Phrase Breaking */
     :lang(ja),
     :lang(ja) h1, :lang(ja) h2, :lang(ja) h3, :lang(ja) h4,
     :lang(ja) p, :lang(ja) span, :lang(ja) button, :lang(ja) label {
@@ -281,7 +281,7 @@
             </svg>
           </div>
           <p id="dropTitle" class="text-sm font-semibold text-ink">點擊選擇或拖曳聊天截圖（最多 5 張）</p>
-          <p id="dropSub" class="text-xs text-taupe mt-1">支援 LINE / IG / 交友軟體截圖・馬賽克遮蔽全於瀏覽器本地執行</p>
+          <p id="dropSub" class="text-xs text-taupe mt-1">支援 LINE / IG / 交友軟體截圖・遮蔽全於瀏覽器本地執行</p>
         </label>
 
         <!-- Uploaded Thumbnails -->
@@ -573,14 +573,12 @@
                   <rect x="12" y="12" width="156" height="236" rx="14" stroke="#C59449" stroke-opacity="0.35" stroke-width="1"/>
                   <ellipse cx="90" cy="130" rx="54" ry="82" stroke="#23201E" stroke-opacity="0.16" stroke-width="1"/>
                   <circle cx="90" cy="130" r="40" stroke="#C59449" stroke-opacity="0.45" stroke-dasharray="3 4"/>
-                  <!-- Minimalist Editorial Candlesticks -->
                   <line x1="68" y1="108" x2="68" y2="156" stroke="#5B8C76" stroke-width="1.4"/>
                   <rect x="64" y="122" width="8" height="20" rx="2" fill="#5B8C76"/>
                   <line x1="90" y1="90" x2="90" y2="170" stroke="#C59449" stroke-width="1.5"/>
                   <rect x="85" y="108" width="10" height="34" rx="2" fill="#23201E"/>
                   <line x1="112" y1="98" x2="112" y2="152" stroke="#D96B5B" stroke-width="1.4"/>
                   <rect x="108" y="108" width="8" height="24" rx="2" fill="#D96B5B"/>
-                  <!-- Fine Botanical Crescent / Star -->
                   <path d="M90 26L92 32L98 34L92 36L90 42L88 36L82 34L88 32L90 26Z" fill="#C59449"/>
                   <path d="M90 218L92 224L98 226L92 228L90 234L88 228L82 226L88 224L90 218Z" fill="#C59449"/>
                 </svg>
@@ -702,11 +700,11 @@
   <div id="apiConfigModal" class="hidden fixed inset-0 z-50 bg-ink/45 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="w-full max-w-md rounded-[24px] bg-paper border border-hairline p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 id="apiModalTitle" class="font-serif font-bold text-base text-ink">部署 API 設定（選填）</h3>
+        <h3 id="apiModalTitle" class="font-serif font-bold text-base text-ink">自訂 API 設定（選填）</h3>
         <button id="btnCloseApiConfig" type="button" class="text-taupe hover:text-ink">✕</button>
       </div>
       <p id="apiModalDesc" class="text-xs text-taupe leading-relaxed">
-        在預覽環境中可直接留空運作。若未來獨立部署到 Netlify，可在此暫存自己的 Gemini API Key（僅存於本機瀏覽器 localStorage）。
+        網站已內建安全後端代理並提供每日免費額度，一般使用無需填寫。若你已用完今日免費額度，可在此暫存自己的 Gemini API Key（僅存於本機瀏覽器）解鎖無限次使用。
       </p>
       <div>
         <label id="apiInputLabel" for="customApiKeyInput" class="block text-xs text-ink font-medium mb-1">自訂 Gemini API Key</label>
@@ -736,7 +734,7 @@
        1. CONFIG & TRILINGUAL I18N DICTIONARY (zh-TW / en / ja)
        ========================================================================= */
     const CARD_IMAGE_BASE_PATH = './assets/cards/';
-    const GEMINI_MODEL = 'gemini-2.5-flash';
+    const GEMINI_MODELS = ['gemini-3.5-flash-lite', 'gemini-3.8-flash', 'gemini-4-hydrogen'];
     const DEFAULT_API_KEY = '';
 
     const I18N = {
@@ -1509,7 +1507,7 @@
       toastTimer = setTimeout(() => {
         box.classList.add('opacity-0', 'translate-y-3');
         box.classList.remove('opacity-100', 'translate-y-0');
-      }, 2800);
+      }, 3200);
     }
 
     /* =========================================================================
@@ -1525,7 +1523,7 @@
       const canvas = document.getElementById('privacyCanvas');
       const ctx = canvas.getContext('2d');
 
-      const items = []; // { img, editedDataUrl }
+      const items = []; // { origImg, editedUrl }
       let currentIdx = -1;
       let isDrawing = false;
 
@@ -1545,7 +1543,6 @@
           reader.onload = (ev) => {
             const img = new Image();
             img.onload = () => {
-              // Normalize to max 1080px for smooth performance
               const scale = Math.min(1, 1080 / Math.max(img.width, img.height));
               const w = Math.round(img.width * scale);
               const h = Math.round(img.height * scale);
@@ -1791,32 +1788,36 @@ JSON Schema:
           });
         }
 
-        const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`;
-        const resp = await fetch(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: buildSystemPrompt(APP_STATE.lang) }] },
-            contents: [{ role: 'user', parts }],
-            generationConfig: {
-              temperature: 0.4,
-              responseMimeType: 'application/json',
-              thinkingConfig: { thinkingBudget: 512 }
+        let lastErr = 'Empty response from Gemini API';
+        for (const model of GEMINI_MODELS) {
+          const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+          const resp = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              system_instruction: { parts: [{ text: buildSystemPrompt(APP_STATE.lang) }] },
+              contents: [{ role: 'user', parts }],
+              generationConfig: {
+                temperature: 0.4,
+                responseMimeType: 'application/json'
+              }
+            })
+          });
+
+          if (resp.ok) {
+            const data = await resp.json();
+            const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+            if (rawText) {
+              const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+              return JSON.parse(cleaned);
             }
-          })
-        });
-
-        if (!resp.ok) {
-          const errText = await resp.text();
-          throw new Error(`API ${resp.status}: ${errText.slice(0, 120)}`);
+          } else {
+            const errText = await resp.text();
+            lastErr = `API ${resp.status}: ${errText.slice(0, 120)}`;
+            if (resp.status === 401 || resp.status === 403) break;
+          }
         }
-
-        const data = await resp.json();
-        const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (!rawText) throw new Error('Empty response from Gemini API');
-
-        const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
-        return JSON.parse(cleaned);
+        throw new Error(lastErr);
       }
 
       async function analyze({ mode, base64Images, textInput, spend, income }) {
@@ -1882,7 +1883,6 @@ JSON Schema:
         let V_excess = clip(sc.excess_leverage_score ?? 30, 0, 100);
         const biasPenalty = clip(sc.bias_penalty ?? 0, 0, 20);
 
-        // Apply budget leverage boost if single date > 5% of monthly income
         if (spend > 0 && income > 0) {
           const ratio = (spend / income) * 100;
           if (ratio >= 5) {
@@ -1890,11 +1890,9 @@ JSON Schema:
           }
         }
 
-        // Core Infatuation Risk Formula: D = clip(0.55*max(0, V-P) + 0.25*V_excess + 0.20*(bias*5), 0, 100)
         const divergenceGap = Math.max(0, V - P);
         const D = clip(0.55 * divergenceGap + 0.25 * V_excess + 0.20 * (biasPenalty * 5), 0, 100);
 
-        // Determine Market Regime
         let regime = raw?.meta?.market_regime;
         if (!['BULL', 'CONSOLIDATION', 'DIVERGENCE', 'BEAR'].includes(regime)) {
           if (P >= 65 && D <= 35) regime = 'BULL';
@@ -1903,7 +1901,6 @@ JSON Schema:
           else regime = 'CONSOLIDATION';
         }
 
-        // Normalize K-Line Segments
         const segsRaw = Array.isArray(raw.kline_segments) && raw.kline_segments.length
           ? raw.kline_segments
           : [{ step: 1, label: 'T1', open: 50, high: 55, low: 45, close: P, volume: V, pattern_tag: '--', evidence: '--' }];
@@ -1934,7 +1931,6 @@ JSON Schema:
           };
         });
 
-        // Route Tarot Card from 36-Card Deck
         const reqId = Number(raw?.tarot_card?.card_id);
         let card = TAROT_DECK.find(c => c.id === reqId);
         if (!card) {
@@ -1993,7 +1989,6 @@ JSON Schema:
         const volTop = padT + priceH + gapH;
         const volH = h - padB - volTop;
 
-        // Horizontal Price Grid Lines (25, 50, 75)
         [25, 50, 75].forEach(level => {
           const y = padT + priceH - (level / 100) * priceH;
           ctx.beginPath();
@@ -2012,7 +2007,6 @@ JSON Schema:
           ctx.fillText(String(level), padL - 8, y);
         });
 
-        // Volume Sub-Chart Divider & Label
         ctx.beginPath();
         ctx.strokeStyle = '#EFEAE2';
         ctx.moveTo(padL, volTop - 4);
@@ -2038,7 +2032,6 @@ JSON Schema:
 
           hitRegions.push({ idx, x1: padL + slotW * idx, x2: padL + slotW * (idx + 1) });
 
-          // Soft Editorial Highlight Band for Selected Turn
           if (isSelected) {
             ctx.fillStyle = 'rgba(197, 148, 73, 0.09)';
             ctx.beginPath();
@@ -2046,7 +2039,6 @@ JSON Schema:
             ctx.fill();
           }
 
-          // Price Wick
           const yH = padT + priceH - (s.high / 100) * priceH;
           const yL = padT + priceH - (s.low / 100) * priceH;
           ctx.beginPath();
@@ -2056,7 +2048,6 @@ JSON Schema:
           ctx.lineTo(cx, yL);
           ctx.stroke();
 
-          // Price Body
           const yO = padT + priceH - (s.open / 100) * priceH;
           const yC = padT + priceH - (s.close / 100) * priceH;
           const topY = Math.min(yO, yC);
@@ -2073,7 +2064,6 @@ JSON Schema:
             ctx.stroke();
           }
 
-          // Volume Bar
           const barH = Math.max(5, (s.volume / 100) * volH);
           const volW = bodyW * 0.72;
           ctx.fillStyle = s.volume >= 80
@@ -2083,7 +2073,6 @@ JSON Schema:
           ctx.roundRect(cx - volW / 2, volTop + volH - barH, volW, barH, [3, 3, 0, 0]);
           ctx.fill();
 
-          // Step Axis Label
           ctx.fillStyle = isSelected ? '#23201E' : '#7A7168';
           ctx.font = `${isSelected ? '700' : '500'} 10px "JetBrains Mono", monospace`;
           ctx.textAlign = 'center';
@@ -2173,7 +2162,6 @@ JSON Schema:
         const imgUrl = `${CARD_IMAGE_BASE_PATH}card_${num}.webp`;
         box.innerHTML = buildEditorialSvg(card);
 
-        // Attempt to load custom 2:3 art if user later supplies ./assets/cards/card_XX.webp
         const probe = new Image();
         probe.onload = () => {
           box.innerHTML = `<img src="${imgUrl}" alt="${card[APP_STATE.lang].name}" class="w-full h-full object-cover" />`;
@@ -2307,7 +2295,6 @@ JSON Schema:
 
       function wrapText(text, x, y, maxW, lh, maxLines = 3, align = 'left') {
         ctx.textAlign = align;
-        // Word-aware wrapping for English, character-level wrapping for CJK
         const isSpaceDelimited = APP_STATE.lang === 'en';
         const tokens = isSpaceDelimited ? text.split(' ') : Array.from(text);
         let line = '';
@@ -2356,16 +2343,13 @@ JSON Schema:
         const meta = QUADRANT_META[res.tarot.card.q];
         const upCol = getUpColor(), downCol = getDownColor();
 
-        // Warm Oat Paper Background
         ctx.fillStyle = '#F7F4EF';
         ctx.fillRect(0, 0, W, H);
 
-        // Outer Fine Editorial Frame
         rRect(40, 40, W - 80, H - 80, 40);
         ctx.fillStyle = '#FCFBF9'; ctx.fill();
         ctx.strokeStyle = '#E6DFD5'; ctx.lineWidth = 3; ctx.stroke();
 
-        // Masthead
         const now = new Date();
         const dateStr = `${now.getFullYear()}.${String(now.getMonth() + 1).padStart(2, '0')}.${String(now.getDate()).padStart(2, '0')}`;
         ctx.fillStyle = '#7A7168';
@@ -2378,7 +2362,6 @@ JSON Schema:
         ctx.font = '700 54px "Playfair Display", "Noto Serif TC", "Noto Serif JP", serif';
         ctx.fillText(t().posterTitle, 88, 192);
 
-        // Regime Pill
         rRect(W - 318, 144, 230, 54, 27);
         ctx.fillStyle = '#F7F4EF'; ctx.fill();
         ctx.strokeStyle = meta.color; ctx.lineWidth = 2.5; ctx.stroke();
@@ -2387,7 +2370,6 @@ JSON Schema:
         ctx.textAlign = 'center';
         ctx.fillText(t().riskLabels[res.meta.market_regime], W - 203, 180);
 
-        // Dual Metric Cards
         const cy = 242, cw = 436, ch = 186;
         rRect(88, cy, cw, ch, 26);
         ctx.fillStyle = '#FFFFFF'; ctx.fill();
@@ -2412,7 +2394,6 @@ JSON Schema:
         ctx.fillStyle = '#A69D92'; ctx.font = '24px "JetBrains Mono", monospace';
         ctx.fillText('/ 100', W - 88 - cw + 140, cy + 140);
 
-        // Mini K-Line Block
         const cx = 88, chartY = 464, chartW = W - 176, chartH = 368;
         rRect(cx, chartY, chartW, chartH, 26);
         ctx.fillStyle = '#FFFFFF'; ctx.fill();
@@ -2448,7 +2429,6 @@ JSON Schema:
           ctx.textAlign = 'center'; ctx.fillText(`T${s.step}`, mid, vTop + vH + 26);
         });
 
-        // Drawn Tarot Card Editorial Block
         const tx = 88, ty = 870, tw = W - 176, th = 744;
         rRect(tx, ty, tw, th, 32);
         ctx.fillStyle = '#F7F4EF'; ctx.fill();
@@ -2466,7 +2446,6 @@ JSON Schema:
         ctx.font = '600 28px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
         let ny = wrapText(`“${loc.comment}”`, W / 2, ty + 224, tw - 120, 42, 2, 'center');
 
-        // Action Box
         const ay = ny + 26;
         rRect(tx + 46, ay, tw - 92, 184, 22);
         ctx.fillStyle = '#FFFFFF'; ctx.fill();
@@ -2476,7 +2455,6 @@ JSON Schema:
         ctx.fillStyle = '#23201E'; ctx.font = '25px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
         wrapText(loc.action, tx + 76, ay + 90, tw - 152, 38, 2, 'left');
 
-        // Analyst Note Box
         const nty = ay + 204;
         rRect(tx + 46, nty, tw - 92, 194, 22);
         ctx.fillStyle = '#FFFFFF'; ctx.fill();
@@ -2486,7 +2464,6 @@ JSON Schema:
         ctx.fillStyle = '#23201E'; ctx.font = '24px "Plus Jakarta Sans", "Noto Sans TC", "Noto Sans JP", sans-serif';
         wrapText(res.tarot.custom_note || loc.comment, tx + 76, nty + 90, tw - 152, 37, 3, 'left');
 
-        // Footer
         const fy = 1666;
         ctx.textAlign = 'left'; ctx.fillStyle = '#23201E';
         ctx.font = '700 30px "Playfair Display", "Noto Serif TC", "Noto Serif JP", serif';
@@ -2563,7 +2540,6 @@ JSON Schema:
         APP_STATE.asianColors = (lang === 'zh-TW' || lang === 'ja');
       }
 
-      // Update switcher active pill
       document.querySelectorAll('.lang-btn').forEach(btn => {
         const active = btn.dataset.lang === lang;
         btn.className = `lang-btn whitespace-nowrap px-2 py-1 rounded-full text-[11px] transition ${active ? 'bg-ink text-paper font-bold' : 'text-taupe hover:text-ink font-medium'}`;
@@ -2638,7 +2614,6 @@ JSON Schema:
       updateLeverageHint();
       updateQuotaBanner();
 
-      // Live re-render active dashboard/demo/tarot/deck if visible
       if (APP_STATE.activeDemoKey && APP_STATE.lastResult) {
         const preset = DEMO_PRESETS[APP_STATE.activeDemoKey];
         const recomputed = SCORING_ENGINE.compute(preset[lang], preset.spend, preset.income);
@@ -2681,7 +2656,6 @@ JSON Schema:
       badge.textContent = dict.riskLabels[regime];
       badge.className = `px-3 py-1 rounded-full text-xs font-semibold border border-transparent ${meta.pill}`;
 
-      // Dual Metric Bars
       document.getElementById('scoreP').textContent = P;
       document.getElementById('barP').style.width = `${P}%`;
       document.getElementById('barP').style.backgroundColor = P >= 60 ? getUpColor() : P <= 35 ? getDownColor() : '#7B6274';
@@ -2754,19 +2728,16 @@ JSON Schema:
       TAROT_3D.init();
       POSTER_EXPORTER.init();
 
-      // Language Switcher
       document.querySelectorAll('.lang-btn').forEach(btn => {
         btn.addEventListener('click', () => applyLanguage(btn.dataset.lang, true));
       });
 
-      // Manual Candlestick Color Convention Toggle
       document.getElementById('btnToggleConvention').addEventListener('click', () => {
         APP_STATE.asianColors = !APP_STATE.asianColors;
         updateConventionPill();
         if (APP_STATE.lastResult) renderDashboard(APP_STATE.lastResult, false);
       });
 
-      // Tabs
       const tabShot = document.getElementById('tabScreenshot');
       const tabTxt = document.getElementById('tabText');
       const pShot = document.getElementById('panelScreenshot');
@@ -2783,7 +2754,6 @@ JSON Schema:
       tabShot.addEventListener('click', () => setTab('screenshot'));
       tabTxt.addEventListener('click', () => setTab('text'));
 
-      // Budget Accordion
       document.getElementById('btnToggleBudget').addEventListener('click', () => {
         document.getElementById('budgetFields').classList.toggle('hidden');
         document.getElementById('budgetChevron').classList.toggle('rotate-180');
@@ -2791,7 +2761,6 @@ JSON Schema:
       document.getElementById('inputSpend').addEventListener('input', updateLeverageHint);
       document.getElementById('inputIncome').addEventListener('input', updateLeverageHint);
 
-      // Analyze Button
       document.getElementById('btnAnalyze').addEventListener('click', async () => {
         const spend = Number(document.getElementById('inputSpend').value) || 0;
         const income = Number(document.getElementById('inputIncome').value) || 0;
@@ -2813,7 +2782,6 @@ JSON Schema:
         }
       });
 
-      // Demo Presets
       document.querySelectorAll('.demo-btn').forEach(btn => {
         btn.addEventListener('click', async () => {
           const key = btn.dataset.demo;
@@ -2832,13 +2800,11 @@ JSON Schema:
         });
       });
 
-      // Reset Flow
       document.getElementById('btnResetFlow').addEventListener('click', () => {
         document.getElementById('step2Section').classList.add('hidden');
         document.getElementById('step1Section').scrollIntoView({ behavior: 'smooth' });
       });
 
-      // API Config Modal
       const apiModal = document.getElementById('apiConfigModal');
       const apiInput = document.getElementById('customApiKeyInput');
       document.getElementById('btnOpenApiConfig').addEventListener('click', () => {
@@ -2860,7 +2826,6 @@ JSON Schema:
         showToast(t().toasts.clearedApi);
       });
 
-      // Initialize default locale (zh-TW)
       applyLanguage('zh-TW', true);
     }
 
