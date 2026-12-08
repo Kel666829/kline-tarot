@@ -3,13 +3,16 @@
  * 功能：
  * 1. 從 Netlify 環境變數安全讀取 GEMINI_API_KEY（不暴露於前端）
  * 2. 鎖定 System Prompt 與 JSON Schema，防止金鑰被挪作一般聊天機器人濫用
- * 3. 設定 thinkingBudget: 512 限制推理 Token 成本，將單次分析鎖在極低費率
+ * 3. 採用最新 gemini-3.5-flash-lite（預設極簡思考模式、超低費率），並內建多模型自動備援切換
  * 4. 結合「記憶體 IP 計數 + 24 小時 Cookie」實作雙重單日免費次數控管
  */
 
-const GEMINI_MODEL = 'gemini-2.5-flash';
+const GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.8-flash',
+  'gemini-4-hydrogen'
+];
 const DEFAULT_DAILY_LIMIT = Number(process.env.DAILY_LIMIT) || 3;
-const THINKING_BUDGET = 512;
 
 // 暖啟動期間保留的記憶體計數表：Map<"YYYY-MM-DD:fingerprint", count>
 const memoryUsageMap = new Map();
@@ -134,6 +137,48 @@ function getLocalizedError(lang, key, limit) {
   return (dict[lang] || dict['zh-TW'])[key];
 }
 
+async function callGeminiWithFallback(apiKey, systemPrompt, parts) {
+  let lastStatus = 500;
+  let lastErrorText = 'Unknown Gemini API error';
+
+  for (const model of GEMINI_MODELS) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        system_instruction: { parts: [{ text: systemPrompt }] },
+        contents: [{ role: 'user', parts }],
+        generationConfig: {
+          temperature: 0.4,
+          responseMimeType: 'application/json'
+        }
+      })
+    });
+
+    if (resp.ok) {
+      const data = await resp.json();
+      const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+      if (rawText) {
+        return { ok: true, rawText, model };
+      }
+      lastStatus = 502;
+      lastErrorText = `Empty response from ${model}`;
+      continue;
+    }
+
+    lastStatus = resp.status;
+    lastErrorText = await resp.text();
+
+    // 若是 API Key 無效 (400/401/403) 則不重試其他模型，直接回報
+    if (resp.status === 401 || resp.status === 403) {
+      break;
+    }
+  }
+
+  return { ok: false, status: lastStatus, errorText: lastErrorText };
+}
+
 exports.handler = async function (event) {
   const corsHeaders = {
     'Access-Control-Allow-Origin': '*',
@@ -240,45 +285,26 @@ exports.handler = async function (event) {
   }
 
   try {
-    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(activeApiKey)}`;
-    const geminiResp = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        system_instruction: { parts: [{ text: buildSystemPrompt(lang) }] },
-        contents: [{ role: 'user', parts }],
-        generationConfig: {
-          temperature: 0.4,
-          responseMimeType: 'application/json',
-          thinkingConfig: {
-            thinkingBudget: THINKING_BUDGET
-          }
-        }
-      })
-    });
+    const geminiResult = await callGeminiWithFallback(
+      activeApiKey,
+      buildSystemPrompt(lang),
+      parts
+    );
 
-    if (!geminiResp.ok) {
-      const errDetail = await geminiResp.text();
+    if (!geminiResult.ok) {
       return {
-        statusCode: geminiResp.status,
+        statusCode: geminiResult.status,
         headers: corsHeaders,
         body: JSON.stringify({
-          error: `Gemini API Error (${geminiResp.status}): ${errDetail.slice(0, 160)}`
+          error: `Gemini API Error (${geminiResult.status}): ${geminiResult.errorText.slice(0, 160)}`
         })
       };
     }
 
-    const geminiData = await geminiResp.json();
-    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
-    if (!rawText) {
-      return {
-        statusCode: 502,
-        headers: corsHeaders,
-        body: JSON.stringify({ error: 'Empty response from Gemini API' })
-      };
-    }
-
-    const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```\s*$/i, '').trim();
+    const cleaned = geminiResult.rawText
+      .replace(/^```json\s*/i, '')
+      .replace(/```\s*$/i, '')
+      .trim();
     const parsedResult = JSON.parse(cleaned);
 
     // 僅在分析成功後才扣除 1 次免費額度
