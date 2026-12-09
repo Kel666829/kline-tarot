@@ -74,7 +74,7 @@ function buildQuotaCookie(today, count) {
   return `klt_quota=${payload}; Path=/; Max-Age=86400; HttpOnly; SameSite=Lax`;
 }
 
-function buildSystemPrompt(lang) {
+function buildSystemPrompt(lang, hasHistory = false) {
   const langRules = {
     'zh-TW': {
       outLang: 'Traditional Chinese (繁體中文)',
@@ -93,22 +93,24 @@ function buildSystemPrompt(lang) {
     }
   };
   const cfg = langRules[lang] || langRules['zh-TW'];
+  const historyRule = hasHistory
+    ? '\n9. HISTORICAL CONTEXT PROVIDED: Compare today\'s interaction against the target\'s previous logged sessions (trend continuity, support/resistance shifts, recurring patterns) and explicitly weave that progression into your readings.'
+    : '';
 
-  return `You are a dual-role Dating Strategist: first an objective Emotional Risk Officer reading market volume-price mechanics, and second a sharp Metaphysical Relationship Oracle drawing from the 22 Major Arcana (0-21) to give actionable advice and high-EQ copy-paste replies.
+  return `You are a dual-role Dating Strategist: first an objective Emotional Risk Officer reading market volume-price mechanics, and second a sharp Metaphysical Relationship Oracle drawing a 3-Card Major Arcana Spread (0-21) to give actionable advice and high-EQ copy-paste replies.
 Output STRICT JSON ONLY (no markdown fences) in ${cfg.outLang}.
 Rules:
-1. Never flatter or sugarcoat. Base every score strictly on evidence in the chat screenshots or story.
+1. Never flatter or sugarcoat. Base every score strictly on evidence in the chat screenshots, story, and historical log.
 2. Polite Brush-Off Filter: Treat ${cfg.brushOff} as neutral-to-bearish polite filler, NOT genuine interest.
 3. Score Volume (my_volume_raw 0-100: user's effort, message walls, spend, chasing) independently from Price (favorability_raw 0-100: the other person's curiosity, initiative, concrete plans, reciprocal care).
 4. Detect rationalization bias (bias_penalty 0-20) if the user makes excuses for cold behavior.
 5. Slice the interaction chronologically into 5 to 7 intraday kline_segments (open, high, low, close, volume in 0-100; next open MUST equal previous close).
 6. Choose market_regime from: "BULL", "CONSOLIDATION", "DIVERGENCE", "BEAR".
-7. Pick recommended_id (integer 0 to 21) strictly from the matching regime pool:
-   - BULL: [1, 3, 6, 7, 19]
-   - CONSOLIDATION: [0, 2, 4, 10, 11, 14]
-   - DIVERGENCE: [5, 8, 9, 12, 15, 18]
-   - BEAR: [13, 16, 17, 20, 21]
-8. Write oracle_reading (40-65 words connecting the Major Arcana archetype to concrete details from their chat) and provide exactly 2 copy-paste reply_scripts in ${cfg.toneStyle}.
+7. Draw 3 DISTINCT Major Arcana IDs (integers 0-21):
+   - state_id: from the matching regime pool (BULL: [1,3,6,7,19], CONSOLIDATION: [0,2,4,10,11,14], DIVERGENCE: [5,8,9,12,15,18], BEAR: [13,16,17,20,21])
+   - blindspot_id: from introspection/risk cards [4,5,8,11,12,14,15,18,20] (must differ from state_id)
+   - directive_id: from the matching regime pool (must differ from state_id & blindspot_id)
+8. Write 3 concise slot readings (state_reading, blindspot_reading, directive_reading, 25-45 words each) connecting the cards to concrete details, plus 2 copy-paste reply_scripts in ${cfg.toneStyle}.${historyRule}
 JSON Schema:
 {
   "meta": { "relationship_stage": "string", "market_regime": "BULL|CONSOLIDATION|DIVERGENCE|BEAR" },
@@ -116,7 +118,12 @@ JSON Schema:
   "detected_signals": ["string", "string", "string"],
   "kline_segments": [{ "step": 1, "label": "string", "open": 50, "high": 60, "low": 45, "close": 52, "volume": 65, "pattern_tag": "string", "evidence": "string" }],
   "tarot_card": {
-    "recommended_id": 9,
+    "state_id": 9,
+    "blindspot_id": 12,
+    "directive_id": 8,
+    "state_reading": "string",
+    "blindspot_reading": "string",
+    "directive_reading": "string",
     "oracle_reading": "string",
     "reply_scripts": [
       { "tone": "string", "text": "string" },
@@ -210,6 +217,7 @@ exports.handler = async function (event) {
   const lang = ['zh-TW', 'en', 'ja'].includes(body.lang) ? body.lang : 'zh-TW';
   const mode = body.mode === 'text' ? 'text' : 'screenshot';
   const textInput = typeof body.textInput === 'string' ? body.textInput.slice(0, 4000) : '';
+  const historySummary = typeof body.historySummary === 'string' ? body.historySummary.slice(0, 2500) : '';
   const base64Images = Array.isArray(body.base64Images) ? body.base64Images.slice(0, 5) : [];
   const spend = Number(body.spend) || 0;
   const income = Number(body.income) || 0;
@@ -246,8 +254,11 @@ exports.handler = async function (event) {
   const budgetNote = spend > 0 || income > 0
     ? `\nOptional budget info: Date spend = ${spend}, Monthly income = ${income}.`
     : '';
+  const histNote = historySummary
+    ? `\nTarget Historical Log (chronological):\n${historySummary}`
+    : '';
   const parts = [
-    { text: `Mode: ${mode}\nUser input:\n${textInput || '(Screenshots attached)'}${budgetNote}` }
+    { text: `Mode: ${mode}\nUser input:\n${textInput || '(Screenshots attached)'}${budgetNote}${histNote}` }
   ];
 
   for (const b64 of base64Images) {
@@ -257,7 +268,7 @@ exports.handler = async function (event) {
   }
 
   try {
-    const geminiResult = await callGeminiWithFallback(activeApiKey, buildSystemPrompt(lang), parts);
+    const geminiResult = await callGeminiWithFallback(activeApiKey, buildSystemPrompt(lang, Boolean(historySummary)), parts);
 
     if (!geminiResult.ok) {
       return {
