@@ -1,10 +1,10 @@
 /**
  * Netlify Serverless Function: /.netlify/functions/analyze
  * 功能：
- * 1. 從 Netlify 環境變數安全讀取 GEMINI_API_KEY（不暴露於前端）
- * 2. 鎖定 System Prompt 與 JSON Schema，防止金鑰被挪作一般聊天機器人濫用
- * 3. 採用最新 gemini-3.5-flash-lite（預設極簡思考模式、超低費率），並內建多模型自動備援切換
- * 4. 結合「記憶體 IP 計數 + 24 小時 Cookie」實作雙重單日免費次數控管
+ * 1. 從 Netlify 環境變數安全讀取 GEMINI_API_KEY
+ * 2. 鎖定「理性 K 線診斷 + 22 張大阿爾克那象限路由 + 2 句高情商回覆範本」System Prompt
+ * 3. 使用最新 gemini-3.5-flash-lite 並內建多模型自動備援切換
+ * 4. 結合「記憶體 IP 計數 + 24 小時 Cookie」實作單日免費次數控管
  */
 
 const GEMINI_MODELS = [
@@ -14,11 +14,9 @@ const GEMINI_MODELS = [
 ];
 const DEFAULT_DAILY_LIMIT = Number(process.env.DAILY_LIMIT) || 3;
 
-// 暖啟動期間保留的記憶體計數表：Map<"YYYY-MM-DD:fingerprint", count>
 const memoryUsageMap = new Map();
 
 function getTodayKey() {
-  // 以台灣時間 (UTC+8) 計算每日重置基準
   const now = new Date(Date.now() + 8 * 60 * 60 * 1000);
   return now.toISOString().slice(0, 10);
 }
@@ -28,9 +26,7 @@ function parseCookies(cookieHeader = '') {
   cookieHeader.split(';').forEach((part) => {
     const idx = part.indexOf('=');
     if (idx > -1) {
-      const k = part.slice(0, idx).trim();
-      const v = part.slice(idx + 1).trim();
-      out[k] = v;
+      out[part.slice(0, idx).trim()] = part.slice(idx + 1).trim();
     }
   });
   return out;
@@ -51,7 +47,6 @@ function readQuotaState(event, today, limit) {
   const memKey = `${today}:${fp}`;
   const memCount = memoryUsageMap.get(memKey) || 0;
 
-  // 讀取 Cookie 計數，防止冷啟動重設
   let cookieCount = 0;
   try {
     const cookies = parseCookies(event.headers?.cookie || '');
@@ -83,36 +78,51 @@ function buildSystemPrompt(lang) {
   const langRules = {
     'zh-TW': {
       outLang: 'Traditional Chinese (繁體中文)',
-      brushOff: '「哈哈」、「好喔」、「真的假的」、「改天有空再約」、「先去洗澡/忙一下」'
+      brushOff: '「哈哈」、「好喔」、「真的假的」、「改天有空再約」、「先去洗澡/忙一下」',
+      toneStyle: 'natural, grounded, calm Taiwanese Mandarin texting tone (不卑微、不說教、像高情商朋友)'
     },
     en: {
       outLang: 'English',
-      brushOff: '"haha", "lol", "we should hang out sometime", "been super busy lately", single-emoji replies'
+      brushOff: '"haha", "lol", "we should hang out sometime", "been super busy lately", single-emoji replies',
+      toneStyle: 'natural, poised, non-needy modern texting tone'
     },
     ja: {
       outLang: 'Japanese (日本語)',
-      brushOff: '「なるほど」「また今度行こうね」「最近バタバタしてて」「お風呂入ってくる」やスタンプ単体'
+      brushOff: '「なるほど」「また今度行こうね」「最近バタバタしてて」「お風呂入ってくる」やスタンプ単体',
+      toneStyle: 'natural, poised, non-needy Japanese LINE texting tone'
     }
   };
   const cfg = langRules[lang] || langRules['zh-TW'];
 
-  return `You are a sharp, objective, gender-neutral Emotional Risk Officer analyzing dating interactions through market volume-price mechanics.
+  return `You are a dual-role Dating Strategist: first an objective Emotional Risk Officer reading market volume-price mechanics, and second a sharp Metaphysical Relationship Oracle drawing from the 22 Major Arcana (0-21) to give actionable advice and high-EQ copy-paste replies.
 Output STRICT JSON ONLY (no markdown fences) in ${cfg.outLang}.
 Rules:
 1. Never flatter or sugarcoat. Base every score strictly on evidence in the chat screenshots or story.
 2. Polite Brush-Off Filter: Treat ${cfg.brushOff} as neutral-to-bearish polite filler, NOT genuine interest.
 3. Score Volume (my_volume_raw 0-100: user's effort, message walls, spend, chasing) independently from Price (favorability_raw 0-100: the other person's curiosity, initiative, concrete plans, reciprocal care).
 4. Detect rationalization bias (bias_penalty 0-20) if the user makes excuses for cold behavior.
-5. Slice the interaction chronologically into 5 to 7 intraday kline_segments (open, high, low, close, volume in 0-100; next open MUST equal previous close). Use high > close for graveyard doji (sweet talk then cold), low < min(open, close) for support bounce.
+5. Slice the interaction chronologically into 5 to 7 intraday kline_segments (open, high, low, close, volume in 0-100; next open MUST equal previous close).
 6. Choose market_regime from: "BULL", "CONSOLIDATION", "DIVERGENCE", "BEAR".
-7. Pick the best matching card_id (integer 1 to 36) from the 4 regimes (1-9 BULL, 10-18 CONSOLIDATION, 19-27 DIVERGENCE, 28-36 BEAR) and write a crisp 35-60 word custom_note referencing concrete evidence.
+7. Pick recommended_id (integer 0 to 21) strictly from the matching regime pool:
+   - BULL: [1, 3, 6, 7, 19]
+   - CONSOLIDATION: [0, 2, 4, 10, 11, 14]
+   - DIVERGENCE: [5, 8, 9, 12, 15, 18]
+   - BEAR: [13, 16, 17, 20, 21]
+8. Write oracle_reading (40-65 words connecting the Major Arcana archetype to concrete details from their chat) and provide exactly 2 copy-paste reply_scripts in ${cfg.toneStyle}.
 JSON Schema:
 {
   "meta": { "relationship_stage": "string", "market_regime": "BULL|CONSOLIDATION|DIVERGENCE|BEAR" },
   "scores": { "favorability_raw": 0, "my_volume_raw": 0, "excess_leverage_score": 0, "bias_penalty": 0 },
   "detected_signals": ["string", "string", "string"],
   "kline_segments": [{ "step": 1, "label": "string", "open": 50, "high": 60, "low": 45, "close": 52, "volume": 65, "pattern_tag": "string", "evidence": "string" }],
-  "tarot_card": { "card_id": 19, "custom_note": "string" }
+  "tarot_card": {
+    "recommended_id": 9,
+    "oracle_reading": "string",
+    "reply_scripts": [
+      { "tone": "string", "text": "string" },
+      { "tone": "string", "text": "string" }
+    ]
+  }
 }`;
 }
 
@@ -150,7 +160,7 @@ async function callGeminiWithFallback(apiKey, systemPrompt, parts) {
         system_instruction: { parts: [{ text: systemPrompt }] },
         contents: [{ role: 'user', parts }],
         generationConfig: {
-          temperature: 0.4,
+          temperature: 0.45,
           responseMimeType: 'application/json'
         }
       })
@@ -169,11 +179,7 @@ async function callGeminiWithFallback(apiKey, systemPrompt, parts) {
 
     lastStatus = resp.status;
     lastErrorText = await resp.text();
-
-    // 若是 API Key 無效 (400/401/403) 則不重試其他模型，直接回報
-    if (resp.status === 401 || resp.status === 403) {
-      break;
-    }
+    if (resp.status === 401 || resp.status === 403) break;
   }
 
   return { ok: false, status: lastStatus, errorText: lastErrorText };
@@ -190,24 +196,15 @@ exports.handler = async function (event) {
   if (event.httpMethod === 'OPTIONS') {
     return { statusCode: 204, headers: corsHeaders, body: '' };
   }
-
   if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Method Not Allowed' })
-    };
+    return { statusCode: 405, headers: corsHeaders, body: JSON.stringify({ error: 'Method Not Allowed' }) };
   }
 
   let body;
   try {
     body = JSON.parse(event.body || '{}');
   } catch {
-    return {
-      statusCode: 400,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: 'Invalid JSON body' })
-    };
+    return { statusCode: 400, headers: corsHeaders, body: JSON.stringify({ error: 'Invalid JSON body' }) };
   }
 
   const lang = ['zh-TW', 'en', 'ja'].includes(body.lang) ? body.lang : 'zh-TW';
@@ -218,31 +215,18 @@ exports.handler = async function (event) {
   const income = Number(body.income) || 0;
 
   if (mode === 'screenshot' && base64Images.length === 0) {
-    return {
-      statusCode: 400,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: getLocalizedError(lang, 'badRequest') })
-    };
+    return { statusCode: 400, headers: corsHeaders, body: JSON.stringify({ error: getLocalizedError(lang, 'badRequest') }) };
   }
   if (mode === 'text' && textInput.trim().length < 5) {
-    return {
-      statusCode: 400,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: getLocalizedError(lang, 'badRequest') })
-    };
+    return { statusCode: 400, headers: corsHeaders, body: JSON.stringify({ error: getLocalizedError(lang, 'badRequest') }) };
   }
 
-  // 檢查是否使用自訂 Key（自訂 Key 不扣伺服器免費額度）
   const customKey = (event.headers?.['x-custom-api-key'] || '').trim();
   const serverKey = (process.env.GEMINI_API_KEY || '').trim();
   const activeApiKey = customKey || serverKey;
 
   if (!activeApiKey) {
-    return {
-      statusCode: 500,
-      headers: corsHeaders,
-      body: JSON.stringify({ error: getLocalizedError(lang, 'missingKey') })
-    };
+    return { statusCode: 500, headers: corsHeaders, body: JSON.stringify({ error: getLocalizedError(lang, 'missingKey') }) };
   }
 
   const today = getTodayKey();
@@ -254,42 +238,26 @@ exports.handler = async function (event) {
       headers: corsHeaders,
       body: JSON.stringify({
         error: getLocalizedError(lang, 'rateLimit', quotaState.limit),
-        quota: {
-          used: quotaState.used,
-          limit: quotaState.limit,
-          remaining: 0,
-          unlimited: false
-        }
+        quota: { used: quotaState.used, limit: quotaState.limit, remaining: 0, unlimited: false }
       })
     };
   }
 
-  // 組裝發送給 Gemini 的多模態請求
-  const budgetNote =
-    spend > 0 || income > 0
-      ? `\nOptional budget info: Date spend = ${spend}, Monthly income = ${income}.`
-      : '';
+  const budgetNote = spend > 0 || income > 0
+    ? `\nOptional budget info: Date spend = ${spend}, Monthly income = ${income}.`
+    : '';
   const parts = [
     { text: `Mode: ${mode}\nUser input:\n${textInput || '(Screenshots attached)'}${budgetNote}` }
   ];
 
   for (const b64 of base64Images) {
     if (typeof b64 === 'string' && b64.length > 0 && b64.length < 3_500_000) {
-      parts.push({
-        inline_data: {
-          mime_type: 'image/jpeg',
-          data: b64
-        }
-      });
+      parts.push({ inline_data: { mime_type: 'image/jpeg', data: b64 } });
     }
   }
 
   try {
-    const geminiResult = await callGeminiWithFallback(
-      activeApiKey,
-      buildSystemPrompt(lang),
-      parts
-    );
+    const geminiResult = await callGeminiWithFallback(activeApiKey, buildSystemPrompt(lang), parts);
 
     if (!geminiResult.ok) {
       return {
@@ -307,7 +275,6 @@ exports.handler = async function (event) {
       .trim();
     const parsedResult = JSON.parse(cleaned);
 
-    // 僅在分析成功後才扣除 1 次免費額度
     const responseHeaders = { ...corsHeaders };
     let quotaInfo = {
       used: quotaState.used,
@@ -331,10 +298,7 @@ exports.handler = async function (event) {
     return {
       statusCode: 200,
       headers: responseHeaders,
-      body: JSON.stringify({
-        result: parsedResult,
-        quota: quotaInfo
-      })
+      body: JSON.stringify({ result: parsedResult, quota: quotaInfo })
     };
   } catch (err) {
     return {
